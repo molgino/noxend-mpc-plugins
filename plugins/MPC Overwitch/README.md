@@ -1,4 +1,4 @@
-# NOXED MPC Overwitch 0.7.0 – groups, MIDI and track control (preview)
+# NOXED MPC Overwitch 0.7.1 – groups, MIDI and track control (preview)
 
 MPC Overwitch brings the audio of an Elektron device into the MPC over **Overbridge**. The Digitone II is tested first; the device table also has Digitakt II, Digitakt, Digitone (Keys), Syntakt, Analog Four/Rytm MKII and Analog Heat. The device runs at 48 kHz; the plugin converts to the MPC's sample rate (44.1 kHz) and continuously corrects the small clock difference between the two devices. That removes the sample-rate problem of plain USB audio.
 
@@ -12,9 +12,9 @@ Overbridge streams with more headroom than plain USB audio, so the plugin track 
 
 ## Track control: the Digitone II's knobs as plugin parameters (0.7.0)
 
-![SYN 1 page](../../docs/screenshots/mpc-overwitch-syn1.png)
+![SYN 1-2 page](../../docs/screenshots/mpc-overwitch-syn12.png)
 
-New pages **TRIG, SYN1–SYN4, FLTR, AMP, FX, LFO** hold the Digitone II's per-track CCs (86 parameters), laid out like the device's own pages: eight knobs A–H in two rows of four, so a row of Q-Links is a row of encoders. One plugin instance controls one device track:
+New pages **TRK, SYN 1-2, SYN 3-4, FILTER, AMP, FX, MOD** hold the Digitone II's per-track CCs (86 parameters). Since 0.7.1 the whole plugin is styled after the official Overbridge editor: dark outlined sections, slim ring knobs with an orange value arc, values in boxes, envelope / filter / LFO drawings (own artwork, no Elektron graphics). Knobs keep the device's order, eight per SYN page in two rows of four, so a row of Q-Links is a row of encoders; each MPC tab is one Q-Link bank (up to 16 knobs). One plugin instance controls one device track:
 
 1. Set **MIDI CHANNEL** (STREAM page) to the channel of the device track.
 2. Turn a knob: the plugin sends its CC on that channel. Every knob is a plugin parameter, so it can be turned with a Q-Link or by touch and **recorded as MPC automation**; playing the automation plays the device track.

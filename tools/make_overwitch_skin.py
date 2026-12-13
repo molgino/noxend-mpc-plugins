@@ -22,13 +22,12 @@ ROWS = [(3, 'STATUS'), (4, 'DEVICE')]
 
 
 def build(params):
+    import make_dn2_skin
+    make_dn2_skin.use_style()   # same look as the track pages (Overbridge editor style)
     SKINS.mkdir(parents=True, exist_ok=True)
     im, d = pw.canvas(W, H, pw.hex_rgb(pw.BG))
-    pw.rrect(d, (0, 0, W, 42), '#0d0f14')
-    pw.line(d, [(0, 42), (W, 42)], '#232835', 1)
-    pw.prism_logo(d, 22, 8)
-    pw.text(d, (76, 21), 'MPC OVERWITCH', 19, 'black', pw.TEXT, 'lm', spacing=2.2)
-    pw.text(d, (300, 22), 'NOXED · OVERBRIDGE FOR THE MPC · 0.7.0 PREVIEW', 12, 'semibold', pw.MUTED, 'lm', spacing=1.6)
+    make_dn2_skin.ob_header(d, 'STREAM')
+    pw.text(d, (W - 20, 22), 'NOXED · 0.7.1 PREVIEW', 11, 'bold', pw.MUTED, 'rm', spacing=1.2)
 
     children = []
     # Output panel: source and level.
@@ -71,7 +70,7 @@ def build(params):
                                  '600 %d 650 44' % y, [('Data', 'Parameter %d' % prm)]))
     pw.text(d, (452, 480), 'AUDIO ROUTING', 22, 'bold', pw.TEXT, 'lm')
     pw.text(d, (452, 526), 'Select a source or build a group on the GROUP page.', 18, 'medium', pw.MUTED, 'lm')
-    pw.strip(lambda v: pw.knob_frame(v, pw.KN, False), pw.FRAMES, pw.KN, pw.KN, SKINS / 'knob.png')
+    pw.strip(lambda v: make_dn2_skin.ring_knob(v, pw.KN), pw.FRAMES, pw.KN, pw.KN, SKINS / 'knob.png')
     pw.field_img(352, 48).save(SKINS / 'field.png')
     pw.finish(im, W, H).convert('RGB').save(SKINS / 'panel.png', optimize=True)
 
@@ -81,14 +80,14 @@ def build(params):
             pw.entry('knob', 'Knob', ui.knob_filmstrip_data('knob.png', pw.FRAMES), '%d 0 %d %d' % ((140 - pw.KN) // 2, pw.KN, pw.KN)),
             pw.entry('value', 'Label', ui.label_data('Value', pw.VALUE_COL, 19.0, 'horizontallyCentred verticallyCentred'), '0 88 140 28')], '0')),
         (f_src, d_src), (f_midi, d_midi), (n_srcl, d_srcl), (n_midil, d_midil),
-        ('knob overlay', ui.overlay_component('KnobOverlay', ui.knob_overlay_data(False), 'ff12141a')),
-        ('menu overlay', ui.overlay_component('MenuOverlay', ui.menu_overlay_data(), 'ff12141a')),
+        ('knob overlay', ui.overlay_component('KnobOverlay', ui.knob_overlay_data(False), 'ff151515')),
+        ('menu overlay', ui.overlay_component('MenuOverlay', ui.menu_overlay_data(), 'ff151515')),
     ]
     bg = pw.entry('panel', 'Image', ui.obj(('version', 2), ('imageType', 'Regular'), ('colour', '0'), ('image', 'panel.png')),
                   '0 0 1280 628')
     # The lists come last so they draw on top of everything on the page.
     tab = ui.obj(('version', 1), ('tabName', 'STREAM'), ('fnKeyIndex', 0), ('fnKeySubIndex', 0),
-                 ('componentDefinition', ui.component_definition([], [bg] + children + [e_srcl, e_midil], 'ff12141a')),
+                 ('componentDefinition', ui.component_definition([], [bg] + children + [e_srcl, e_midil], 'ff151515')),
                  ('qlinkBoundsData', ['20 92 384 280', '0 0 0 0']))
     group_tab, group_defs, group_qmap = build_group_tab()
     defs += group_defs
@@ -134,11 +133,11 @@ def pad_img(on, w=150, h=100, caption=''):
     # The caption is part of the image: fixed-text labels in a tab are not drawn by the MPC.
     im, d = pw.canvas(w, h)
     if on:
-        pw.rrect(d, (1, 1, w - 1, h - 1), '#46251f', pw.ACCENT, 1.6, 8)
-        pw.rrect(d, (10, h - 14, w - 10, h - 9), pw.ACCENT, None, 0, 2)
+        pw.rrect(d, (1, 1, w - 1, h - 1), '#2b2b2b', pw.ACCENT, 1.4, 3)
+        pw.rrect(d, (10, h - 12, w - 10, h - 8), pw.ACCENT, None, 0, 1)
     else:
-        pw.rrect(d, (1, 1, w - 1, h - 1), '#242424', '#515151', 1.2, 8)
-        pw.rrect(d, (10, h - 14, w - 10, h - 9), '#2a2f3a', None, 0, 2)
+        pw.rrect(d, (1, 1, w - 1, h - 1), '#1d1d1d', '#343434', 1, 3)
+        pw.rrect(d, (10, h - 12, w - 10, h - 8), '#2a2a2a', None, 0, 1)
     if caption:
         pw.text(d, (w / 2, h / 2 - 8), caption, 17, 'bold', '#eef9ff' if on else pw.TEXT, 'mm', spacing=1.2)
     return pw.finish(im, w, h)
@@ -147,11 +146,9 @@ def pad_img(on, w=150, h=100, caption=''):
 def build_group_tab():
     """Second page: 16 track pads (Q-Link grid) plus Delay/Reverb/Chorus/Input; Source = Group sums them."""
     im, d = pw.canvas(W, H, pw.hex_rgb(pw.BG))
-    pw.rrect(d, (0, 0, W, 42), '#0d0f14')
-    pw.line(d, [(0, 42), (W, 42)], '#232835', 1)
-    pw.prism_logo(d, 22, 8)
-    pw.text(d, (76, 21), 'MPC OVERWITCH', 19, 'black', pw.TEXT, 'lm', spacing=2.2)
-    pw.text(d, (300, 22), 'GROUP · SET SOURCE TO "GROUP" ON THE STREAM PAGE', 12, 'semibold', pw.MUTED, 'lm', spacing=1.6)
+    import make_dn2_skin
+    make_dn2_skin.ob_header(d, 'GROUP')
+    pw.text(d, (W - 20, 22), 'SET SOURCE TO "GROUP" ON THE STREAM PAGE', 11, 'bold', pw.MUTED, 'rm', spacing=1.2)
     pw.panel_box(d, (12, 48, 1268, 378), 'TRACKS', subtitle='TAP TO ADD / REMOVE')
     pw.panel_box(d, (12, 390, 1268, 616), 'EFFECTS & INPUT', subtitle='ALSO SUMMABLE')
     children = []
@@ -179,7 +176,7 @@ def build_group_tab():
     bg = pw.entry('panel', 'Image', ui.obj(('version', 2), ('imageType', 'Regular'), ('colour', '0'), ('image', 'panel-group.png')),
                   '0 0 1280 628')
     tab = ui.obj(('version', 1), ('tabName', 'GROUP'), ('fnKeyIndex', 1), ('fnKeySubIndex', 0),
-                 ('componentDefinition', ui.component_definition([], [bg] + children, 'ff12141a')),
+                 ('componentDefinition', ui.component_definition([], [bg] + children, 'ff151515')),
                  ('qlinkBoundsData', ['22 98 620 112', '646 98 620 112', '22 234 620 112', '646 234 620 112']))
     qmap = ui.obj(('Tab', 2), ('SubTab', 1), ('Bank Direction', 'RowTopDown'),
                   ('Q-Links', ui.Obj(('Q-Link %d' % q, GROUP_FIRST + (3 - (q - 1) // 4) * 4 + (q - 1) % 4) for q in range(1, 17))))
@@ -261,12 +258,12 @@ def build_send(params):
             pw.entry('knob', 'Knob', ui.knob_filmstrip_data('knob.png', pw.FRAMES), '%d 0 %d %d' % ((140 - pw.KN) // 2, pw.KN, pw.KN)),
             pw.entry('value', 'Label', ui.label_data('Value', pw.VALUE_COL, 19.0, 'horizontallyCentred verticallyCentred'), '0 88 140 28')], '0')),
         ('owDest', dest_seg(out, dest_choices)),
-        ('knob overlay', ui.overlay_component('KnobOverlay', ui.knob_overlay_data(False), 'ff12141a')),
+        ('knob overlay', ui.overlay_component('KnobOverlay', ui.knob_overlay_data(False), 'ff151515')),
     ]
     bg = pw.entry('panel', 'Image', ui.obj(('version', 2), ('imageType', 'Regular'), ('colour', '0'), ('image', 'panel.png')),
                   '0 0 1280 628')
     tab = ui.obj(('version', 1), ('tabName', 'SEND'), ('fnKeyIndex', 0), ('fnKeySubIndex', 0),
-                 ('componentDefinition', ui.component_definition([], [bg] + children, 'ff12141a')),
+                 ('componentDefinition', ui.component_definition([], [bg] + children, 'ff151515')),
                  ('qlinkBoundsData', ['20 92 384 280']))
     choices = next(p['choices'] for p in params['params'] if p['index'] == 1)
     data = ui.obj(('pageData', ui.obj(
@@ -350,13 +347,13 @@ def build_bridge(params):
             pw.focus(1224, 104),
             pw.entry('knob', 'Knob', ui.knob_filmstrip_data('knob.png', pw.FRAMES), '20 20 %d %d' % (pw.KN, pw.KN)),
             pw.entry('value', 'Label', ui.label_data('Value', 'ffe4e9f2', 26.0, 'left verticallyCentred'), '110 20 1100 64')], '0')),
-        ('knob overlay', ui.overlay_component('KnobOverlay', ui.knob_overlay_data(False), 'ff12141a')),
+        ('knob overlay', ui.overlay_component('KnobOverlay', ui.knob_overlay_data(False), 'ff151515')),
     ]
     bg = pw.entry('panel', 'Image', ui.obj(('version', 2), ('imageType', 'Regular'), ('colour', '0'), ('image', 'panel.png')),
                   '0 0 1280 628')
     s1_tabs, s1_defs, s1_q = make_s1_skin.build_tabs(out, BRIDGE_UI_COUNT)
     tab = ui.obj(('version', 1), ('tabName', 'USB'), ('fnKeyIndex', len(s1_tabs)), ('fnKeySubIndex', 0),
-                 ('componentDefinition', ui.component_definition([], [bg] + children + [e_bml], 'ff12141a')),
+                 ('componentDefinition', ui.component_definition([], [bg] + children + [e_bml], 'ff151515')),
                  ('qlinkBoundsData', ['20 88 384 264']))
     defs = s1_defs + [kv for kv in defs if kv[0] not in dict(s1_defs)]
     data = ui.obj(('pageData', ui.obj(

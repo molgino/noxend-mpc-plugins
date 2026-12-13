@@ -1,5 +1,11 @@
 # Änderungen
 
+## MPC Overwitch 0.7.1 – Overbridge editor style (13 Dec 2026)
+
+- All pages restyled after the official Overbridge plugin's editor (user manual 6.9): near-black background, thin outlined sections, slim ring knobs with an orange arc, values in boxes, envelope / filter / LFO / signal-path drawings. Own artwork, no logos.
+- Track pages regrouped like the editor's sections: TRK, SYN 1-2, SYN 3-4, FILTER (with filter envelope and base/width), AMP, FX (with sends), MOD (LFO 1 and 2). One Q-Link bank per tab. STREAM and GROUP use the same style.
+- No parameter changes; projects from 0.7.0 load as they are.
+
 ## MPC Overwitch 0.7.0 – Digitone II track control (13 Dec 2026)
 
 - New pages TRIG, SYN1–4, FLTR, AMP, FX, LFO: the Digitone II's 86 per-track CCs as plugin parameters (appended), eight knobs A–H per page like on the device. Turning a knob sends its CC on MIDI CHANNEL, so MPC automation plays the device track. Nothing is sent while MIDI CHANNEL is Off, on a channel change or on project load; SEND ALL on every page.
