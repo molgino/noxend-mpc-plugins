@@ -1,0 +1,13 @@
+MPC Overwitch 0.6.0
+Searching for device...
+none
+rate -
+0 dropouts, 0 USB errors
+usb thread: normal prio
+slot 1; 1 receive, 0 send
+uid 0 euid 0
+kernel 6.18.44-fc-v1607
+usbfs NO sysfs NO
+USB devices: 0
+No Elektron device found
+x86_64 uid0 6.18.44-fc-v1607

@@ -1,4 +1,4 @@
-# NOXED MPC Overwitch 0.5.1 – groups and MIDI (preview)
+# NOXED MPC Overwitch 0.7.0 – groups, MIDI and track control (preview)
 
 MPC Overwitch brings the audio of an Elektron device into the MPC over **Overbridge**. The Digitone II is tested first; the device table also has Digitakt II, Digitakt, Digitone (Keys), Syntakt, Analog Four/Rytm MKII and Analog Heat. The device runs at 48 kHz; the plugin converts to the MPC's sample rate (44.1 kHz) and continuously corrects the small clock difference between the two devices. That removes the sample-rate problem of plain USB audio.
 
@@ -6,9 +6,27 @@ It is based on the open-source project [Overwitch](https://github.com/dagargo/ov
 
 **Status:** streaming from the device works on an MPC Live III with a Digitone II (13 Nov 2026): STREAMING, measured 48.00 kHz, about 8 ms buffer, drift correction within a few ppm, 0 dropouts, 0 USB errors, USB thread at real-time priority; the audio arrives cleanly on the plugin track. Longer sessions, CPU load, the send direction, MIDI and the other Elektron devices have not been checked on hardware yet.
 
+## BOOST (0.7.0)
+
+Overbridge streams with more headroom than plain USB audio, so the plugin track can sound quieter than other sources. **BOOST** next to LEVEL on the STREAM page (Q-Link 16) adds 0, +6, +12 or +18 dB. Default 0 dB, so existing projects sound the same. Watch the MPC's meters: with a loud source and a high boost the track can clip.
+
+## Track control: the Digitone II's knobs as plugin parameters (0.7.0)
+
+![SYN 1 page](../../docs/screenshots/mpc-overwitch-syn1.png)
+
+New pages **TRIG, SYN1–SYN4, FLTR, AMP, FX, LFO** hold the Digitone II's per-track CCs (86 parameters), laid out like the device's own pages: eight knobs A–H in two rows of four, so a row of Q-Links is a row of encoders. One plugin instance controls one device track:
+
+1. Set **MIDI CHANNEL** (STREAM page) to the channel of the device track.
+2. Turn a knob: the plugin sends its CC on that channel. Every knob is a plugin parameter, so it can be turned with a Q-Link or by touch and **recorded as MPC automation**; playing the automation plays the device track.
+3. While MIDI CHANNEL is **Off**, nothing is sent. Choosing a channel or loading a project sends nothing by itself either; **SEND ALL** (bottom of every page) pushes all values at once.
+
+The SYN pages are machine dependent: the CCs are the same for every machine, only their meaning changes. Pick the track's machine with **MACHINE** (FM Tone, FM Drum, Wavetone, Swarmer) and the pages show the right names. A CC on the MPC track with one of these numbers also moves the matching knob. Values go out as they are (0–127, or the device's own range for switches and lists such as LFO wave 0–6).
+
+Not included: LFO 3 (NRPN only on the device), the send effects and the mixer (they listen on the device's FX channel, not on a track channel). The device does not send its knob moves back to this plugin, so the plugin's knobs do not follow the device. CC numbers from the Digitone II manual (OS 1.00A, appendix C), checked against midi.guide. **Not tested on hardware yet;** other Elektron devices have their own CC maps and are not covered.
+
 ## MIDI to the device (0.5.0)
 
-Notes, CCs, pitch bend, aftertouch and program changes that the MPC track sends to this plugin go straight to the device's USB MIDI port, on the channel set under **MIDI CHANNEL** (Off = send nothing). The MPC itself cannot pass MIDI on from plugins, so the plugin opens the device's MIDI port itself: directly first, and through the ALSA sequencer if the MPC holds the port. The DEVICE row shows after the "|" whether it works ("MIDI ch 1 -> hw:2,0", "MIDI: port busy …", "MIDI: device has no MIDI port"). Held notes are released when you change the channel, stop the transport or remove the plugin. Timing: at most one audio block plus 1 ms delay (a few ms). **Tip:** if the device is also set as a track's MIDI output in the MPC's own MIDI settings, notes arrive twice; switch one of them off. Tested on the computer only.
+Notes, CCs, pitch bend, aftertouch and program changes that the MPC track sends to this plugin go straight to the device's USB MIDI port, on the channel set under **MIDI CHANNEL** (Off = send nothing). The MPC itself cannot pass MIDI on from plugins, so the plugin opens the device's MIDI port itself: directly first, and through the ALSA sequencer if the MPC holds the port. The DEVICE row shows after the "|" whether it works ("MIDI ch 1 -> hw:2,0, 42 sent" – the count grows with every message written; since 0.7.0), "MIDI: port busy …", "MIDI: device has no MIDI port"). Held notes are released when you change the channel, stop the transport or remove the plugin. Timing: at most one audio block plus 1 ms delay (a few ms). **Tip:** if the device is also set as a track's MIDI output in the MPC's own MIDI settings, notes arrive twice; switch one of them off. Tested on the computer only.
 
 The default is **Off**, so existing projects and multiple instances do not send anything twice. With several instances each track can send on a different channel (e.g. Digitone II tracks 1–16). MPC Overwitch Send is an effect and gets no MIDI from the MPC.
 

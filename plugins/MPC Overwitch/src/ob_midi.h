@@ -211,7 +211,8 @@ public:
         std::lock_guard<std::mutex> l(m_);
         switch (state_.load())
         {
-            case kOpen:  return "MIDI ch " + std::to_string(outCh + 1) + " -> " + path_ + (dropped_.load() ? " (" + std::to_string(dropped_.load()) + " lost)" : "");
+            case kOpen:  return "MIDI ch " + std::to_string(outCh + 1) + " -> " + path_ + ", " + std::to_string(sent_.load()) + " sent" +
+                                (dropped_.load() ? " (" + std::to_string(dropped_.load()) + " lost)" : "");
             case kError: return "MIDI: " + err_;
             default:     return "MIDI: no MIDI port found";
         }

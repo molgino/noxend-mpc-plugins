@@ -20,6 +20,14 @@
 //              Chorus, Input on Digitone II; other devices map the same positions onto their outputs)
 //   28 MIDI Ch Off or 1..16: notes / CC / pitch bend / aftertouch / program changes of this MPC track go
 //              to the Elektron device's own USB MIDI port on this channel (ob_midi.h)
+//   29 ui_open UI only: which drawn pick-list is open
+// 0.7, appended (Digitone II track control, dn2_map.h):
+//   30 Machine  UI only: FM Tone / FM Drum / Wavetone / Swarmer - which names the SYN pages show
+//   31 Send All momentary: sends every control below on MIDI Ch
+//   32..       the Digitone II's per-track CCs. Turning one sends its CC on MIDI Ch (nothing while MIDI Ch is
+//              Off), so MPC automation of these parameters plays the device track. A track CC with the same
+//              number moves the control. Values the device already got are not sent again.
+//  118 Boost   0 / +6 / +12 / +18 dB on top of Level (Overbridge streams with a lot of headroom)
 //
 // Protocol from Overwitch (https://github.com/dagargo/overwitch): engine.c MIT (Stefan Rehm, David
 // Garcia Goni), device table GPL-3. This plugin: GPL-3.0-or-later.
@@ -30,6 +38,7 @@
 #include "ob_shared.h"
 #include "ob_diag.h"
 #include "ob_midi.h"
+#include "dn2_map.h"
 
 #include <atomic>
 #include <chrono>
@@ -44,7 +53,9 @@
 
 namespace {
 
-enum ParamIndex { kLevel = 0, kSource, kLine, kStatus, kDevice, kStream, kDropouts, kSystem, kGroupFirst, kMidiCh = kGroupFirst + 20, kUiOpen, kNumParams };
+static_assert(dn2::kNumControls <= 128, "moved_ holds 128 bits");
+enum ParamIndex { kLevel = 0, kSource, kLine, kStatus, kDevice, kStream, kDropouts, kSystem, kGroupFirst, kMidiCh = kGroupFirst + 20, kUiOpen,
+                  kMachine, kSendAll, kCcFirst, kBoost = kCcFirst + dn2::kNumControls, kNumParams };
 constexpr int kMaxLines = 64;
 const char* const kVersion = "0.6.0";
 
@@ -87,6 +98,22 @@ public:
         mpc::Param pick = mpc::intParam("ui_open", "Choice Picker", 0, kUiOpen, 0);
         pick.automatable = false;
         addParam(pick);
+        // 0.7: Digitone II track control (appended).
+        mpc::Param mach = mpc::choiceParam("dn_machine", "Machine", {"FM Tone", "FM Drum", "Wavetone", "Swarmer"}, 0);
+        mach.automatable = false;
+        addParam(mach);
+        mpc::Param all = mpc::boolParam("dn_sendall", "Send All", false);
+        all.automatable = false;
+        addParam(all);
+        for (int i = 0; i < 128; ++i) ccIndex_[i] = -1;
+        for (int i = 0; i < dn2::kNumControls; ++i)
+        {
+            const dn2::Control& c = dn2::kControls[i];
+            addParam(mpc::intParam(c.id, c.name, 0, c.max, c.def));
+            ccIndex_[c.cc] = i;
+            known_[i].store(c.def, std::memory_order_relaxed);
+        }
+        addParam(mpc::choiceParam("boost", "Boost", {"0 dB", "+6 dB", "+12 dB", "+18 dB"}, 0));
         midi_.start();
 
         utsname u{};
@@ -117,11 +144,19 @@ public:
         reader_.prepare(48000.0, sampleRate, ob::DriftReader::kUsbBurst);
         gain_ = 0.0f;
     }
-    void reset() override { reader_.reset(); midi_.releaseHeld(); set(kUiOpen, 0); }
+    void reset() override
+    {
+        reader_.reset();
+        midi_.releaseHeld();
+        if (!justLoaded_.exchange(false)) set(kUiOpen, 0);
+        // A loaded project's values count as known: nothing is sent until a control moves (or SEND ALL).
+        for (int i = 0; i < dn2::kNumControls; ++i) known_[i].store(ccValue(i), std::memory_order_relaxed);
+    }
 
     // A value picked in an open list closes it; the host hears about it from the monitor thread.
     void parameterChanged(int index, float) override
     {
+        if (isLoadingState()) { justLoaded_.store(true); return; }
         if (index != kUiOpen && (int)std::lround(get(kUiOpen)) == index + 1) set(kUiOpen, 0);
         if (index == kUiOpen) pickerDirty_.store(true);
     }
@@ -132,7 +167,20 @@ public:
         const int ch = (int)std::lround(get(kMidiCh)) - 1;
         if (wasPlaying_ && !ctx.transport.playing) midi_.releaseHeld();
         wasPlaying_ = ctx.transport.playing;
-        for (int i = 0; i < ctx.numMidiEvents; ++i) midi_.process(ctx.midi[i].data, ctx.midi[i].size, ch);
+        for (int i = 0; i < ctx.numMidiEvents; ++i)
+        {
+            const uint8_t* d = ctx.midi[i].data;
+            if ((d[0] & 0xF0) == 0xB0 && ccIndex_[d[1] & 127] >= 0)   // a track CC of a control moves it
+            {
+                const int k = ccIndex_[d[1] & 127];
+                const int v = std::min((int)(d[2] & 127), dn2::kControls[k].max);
+                known_[k].store(v, std::memory_order_relaxed);
+                set(kCcFirst + k, (float)v);
+                markMoved(k);
+            }
+            midi_.process(d, ctx.midi[i].size, ch);
+        }
+        syncControls(ch);
         midiCh_.store(ch, std::memory_order_relaxed);
 
         float* l = ctx.outputs[0];
@@ -157,7 +205,8 @@ public:
         reader_.read(sl.ring, l, r, n);
         // Level: perceptual (squared) curve, smoothed per sample to avoid zipper noise.
         const float lv = get(kLevel);
-        const float target = lv * lv * 1.25f;
+        static const float kBoostGain[4] = {1.0f, 1.9953f, 3.9811f, 7.9433f};   // 0 / 6 / 12 / 18 dB
+        const float target = lv * lv * 1.25f * kBoostGain[std::max(0, std::min(3, getInt(kBoost)))];
         float g = gain_;
         const float k = 0.002f;
         for (int i = 0; i < n; ++i)
@@ -222,6 +271,41 @@ public:
     }
 
 private:
+    int ccValue(int i) const { return std::max(0, std::min(dn2::kControls[i].max, (int)std::lround(get(kCcFirst + i)))); }
+    void markMoved(int k) { moved_[k >> 6].fetch_or(1ull << (k & 63), std::memory_order_relaxed); }
+
+    // Audio thread: controls whose value differs from what the device was sent go out as CCs on the
+    // track's channel. With MIDI Ch Off nothing is sent; values changed meanwhile count as known, so
+    // choosing a channel later sends nothing by itself (SEND ALL does).
+    void syncControls(int ch)
+    {
+        const bool all = getBool(kSendAll);
+        const bool fire = all && !sendAllLatch_;
+        sendAllLatch_ = all;
+        for (int i = 0; i < dn2::kNumControls; ++i)
+        {
+            const int v = ccValue(i);
+            if (fire || v != known_[i].load(std::memory_order_relaxed))
+            {
+                if (ch >= 0) midi_.sendRaw((uint8_t)(0xB0 | ch), (uint8_t)dn2::kControls[i].cc, (uint8_t)v, 3);
+                known_[i].store(v, std::memory_order_relaxed);
+            }
+        }
+        if (fire) sendAllDone_.store(true, std::memory_order_relaxed);
+    }
+
+    // Monitor thread: tell the MPC about controls moved by MIDI, release SEND ALL.
+    void notifyMoved()
+    {
+        for (int w = 0; w < 2; ++w)
+        {
+            uint64_t m = moved_[w].exchange(0, std::memory_order_relaxed);
+            for (int b = 0; m && b < 64; ++b)
+                if (m & (1ull << b)) notifyHostParameterChanged(kCcFirst + w * 64 + b);
+        }
+        if (sendAllDone_.exchange(false, std::memory_order_relaxed)) { set(kSendAll, 0.0f); notifyHostParameterChanged(kSendAll); }
+    }
+
     // Monitor thread: refresh the texts every 0.5 s, redraw the page when something visible changed
     // (at most once per second), write the report file when its content changed.
     void monitor()
@@ -234,6 +318,7 @@ private:
             {
                 std::this_thread::sleep_for(std::chrono::milliseconds(25));
                 if (pickerDirty_.exchange(false)) { notifyHostParameterChanged(kUiOpen); requestDisplayUpdate(); }
+                notifyMoved();
             }
             if (++tick % 5 && !dirty_.load()) continue;
             bool full = tick % 20 == 0;     // diagnostics scan every 2 s while not streaming
@@ -367,7 +452,7 @@ private:
         info.name         = "MPC Overwitch";
         info.vendor       = "NOXED";   // must match plugin.json "manufacturer"
         info.uniqueId     = MPC_FOURCC(kUid[0], kUid[1], kUid[2], kUid[3]);   // must match plugin.json "uid"
-        info.version      = 600;            // 0.6.0
+        info.version      = 700;            // 0.7.0
         info.isInstrument = true;
         info.numInputs    = 0;
         info.numOutputs   = 2;
@@ -387,6 +472,11 @@ private:
     std::thread monitor_;
     obmidi::Forwarder midi_{[] { return obmidi::findUsbMidiCard("1935"); }};   // 1935 = Elektron
     std::atomic<int> midiCh_{-1};
+    int ccIndex_[128];                                  // CC number -> control index, -1 = none
+    std::atomic<int> known_[dn2::kNumControls];         // value last sent to (or received for) the device
+    std::atomic<uint64_t> moved_[2] = {{0}, {0}};       // controls moved by MIDI, host not told yet
+    std::atomic<bool> sendAllDone_{false}, justLoaded_{false};
+    bool sendAllLatch_ = false;                         // audio thread
     bool wasPlaying_ = false;
     std::atomic<bool> stop_{false}, dirty_{false}, pickerDirty_{false};
     std::mutex mutex_;

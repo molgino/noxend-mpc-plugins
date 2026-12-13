@@ -1,5 +1,13 @@
 # Änderungen
 
+## MPC Overwitch 0.7.0 – Digitone II track control (13 Dec 2026)
+
+- New pages TRIG, SYN1–4, FLTR, AMP, FX, LFO: the Digitone II's 86 per-track CCs as plugin parameters (appended), eight knobs A–H per page like on the device. Turning a knob sends its CC on MIDI CHANNEL, so MPC automation plays the device track. Nothing is sent while MIDI CHANNEL is Off, on a channel change or on project load; SEND ALL on every page.
+- MACHINE switch (FM Tone / FM Drum / Wavetone / Swarmer) changes the names on the SYN pages.
+- BOOST next to LEVEL (0 / +6 / +12 / +18 dB): Overbridge streams with more headroom than plain USB audio, so the track was quieter than e.g. the USB Bridge. Appended, default 0 dB, so existing projects sound the same. Q-Link 16 on the STREAM page.
+- DEVICE row: the MIDI status now counts the messages written ("…, 42 sent"), to tell whether notes leave the plugin.
+- Offline: CC test with AddressSanitizer and ThreadSanitizer, host simulator, skin validation. Not yet checked on hardware.
+
 ## MPC USB Bridge 0.3.0 – S-1 edition (13 Dec 2026)
 
 - Panel for the Roland S-1: pages SYNTH (LFO / OSCILLATOR / FILTER / ENVELOPE in the hardware's order), FX, SHIFT, VOICE and PATTERN (4 × 16 grid), then USB. Original artwork, no logos.

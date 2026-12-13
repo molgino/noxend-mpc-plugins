@@ -28,7 +28,7 @@ def build(params):
     pw.line(d, [(0, 42), (W, 42)], '#232835', 1)
     pw.prism_logo(d, 22, 8)
     pw.text(d, (76, 21), 'MPC OVERWITCH', 19, 'black', pw.TEXT, 'lm', spacing=2.2)
-    pw.text(d, (300, 22), 'NOXED · OVERBRIDGE FOR THE MPC · 0.6.0 PREVIEW', 12, 'semibold', pw.MUTED, 'lm', spacing=1.6)
+    pw.text(d, (300, 22), 'NOXED · OVERBRIDGE FOR THE MPC · 0.7.0 PREVIEW', 12, 'semibold', pw.MUTED, 'lm', spacing=1.6)
 
     children = []
     # Output panel: source and level.
@@ -43,15 +43,18 @@ def build(params):
                              [('Data', 'Parameter 1'), ('Open', 'Parameter %d' % UI_OPEN)], 'Yes', None, 'Hide'))
     pw.text(d, (36, 186), 'Tap to choose a device output.', 12, 'medium', pw.DIM, 'lm')
     pw.line(d, [(28, 214), (396, 214)], '#232835', 1)
-    children.append(pw.entry('p0', 'owLevel', ui.obj(('version', 1), ('handleName', 'Data')), '142 240 140 118',
+    children.append(pw.entry('p0', 'owLevel', ui.obj(('version', 1), ('handleName', 'Data')), '62 240 140 118',
                              [('Data', 'Parameter 0')], 'Yes', None, 'Hide'))
-    pw.knob_name(d, 142, 240, 'LEVEL')
+    pw.knob_name(d, 62, 240, 'LEVEL')
+    children.append(pw.entry('p%d' % BOOST_PARAM, 'owLevel', ui.obj(('version', 1), ('handleName', 'Data')), '222 240 140 118',
+                             [('Data', 'Parameter %d' % BOOST_PARAM)], 'Yes', None, 'Hide'))
+    pw.knob_name(d, 222, 240, 'BOOST')
     pw.line(d, [(28, 384), (396, 384)], '#232835', 1)
     pw.text(d, (36, 404), 'MIDI CHANNEL', 12, 'bold', pw.MUTED, 'lm', spacing=1.4)
     children.append(pw.entry('p%d' % MIDI_PARAM, f_midi, ui.obj(('version', 1), ('handleName', 'Data')), '36 420 352 48',
                              [('Data', 'Parameter %d' % MIDI_PARAM), ('Open', 'Parameter %d' % UI_OPEN)], 'Yes', None, 'Hide'))
-    for i, t in enumerate(['Notes and CC of this track go to the', 'device on this channel (USB MIDI).',
-                           'Set the device USB config to OVERBRIDGE.']):
+    for i, t in enumerate(['Notes, CC and the knobs of the track pages', 'go to the device on this channel (USB MIDI).',
+                           'Use the channel of the device track.']):
         pw.text(d, (36, 488 + i * 22), t, 12, 'medium', pw.MUTED, 'lm')
     pw.text(d, (36, 590), 'Based on Overwitch by David Garcia Goni', 10, 'medium', pw.DIM, 'lm')
 
@@ -89,6 +92,9 @@ def build(params):
                  ('qlinkBoundsData', ['20 92 384 280', '0 0 0 0']))
     group_tab, group_defs, group_qmap = build_group_tab()
     defs += group_defs
+    import make_dn2_skin
+    dn_tabs, dn_defs, dn_q = make_dn2_skin.build_tabs(SKINS, 2)
+    defs += dn_defs
     # Only the Source list is static (the menu needs it); every other text comes live from the plugin.
     choices = list(next(p['choices'] for p in params['params'] if p['index'] == 1))
     choices[-1] = 'Group'
@@ -98,14 +104,17 @@ def build(params):
                                         ('localComponentDefinitions', [ui.obj(('key', k), ('value', v)) for k, v in defs]))),
         ('replacementStrings', [ui.obj(('key', 'Parameter 1'), ('value', choices))] +
                                [ui.obj(('key', 'Parameter %d' % (GROUP_FIRST + i)), ('value', ['Off', 'On'])) for i in range(20)] +
-                               [ui.obj(('key', 'Parameter %d' % MIDI_PARAM), ('value', MIDI_CHOICES))]),
+                               [ui.obj(('key', 'Parameter %d' % MIDI_PARAM), ('value', MIDI_CHOICES)),
+                                ui.obj(('key', 'Parameter 30'), ('value', ['FM Tone', 'FM Drum', 'Wavetone', 'Swarmer']))]),
         ('info', ui.obj(('version', 1), ('type', 'CompleteDescription'))),
-        ('tabs', [tab, group_tab]))))
+        ('tabs', [tab, group_tab] + dn_tabs))))
     # Row 1 of the Q-Links: Source, Level; row 2: Report.
     qmap = ui.obj(('Tab', 1), ('SubTab', 1), ('Bank Direction', 'RowTopDown'),
-                  ('Q-Links', ui.Obj(('Q-Link %d' % q, {13: 1, 14: 0, 15: MIDI_PARAM}.get(q, -1)) for q in range(1, 17))))
+                  ('Q-Links', ui.Obj(('Q-Link %d' % q, {13: 1, 14: 0, 15: MIDI_PARAM, 16: BOOST_PARAM}.get(q, -1)) for q in range(1, 17))))
     qlinks = ui.obj(('version', 4), ('info', ui.obj(('version', 1), ('type', 'CompleteDescription'))),
-                    ('Screen Mode Q-Links', ui.obj(('version', 4), ('map', [qmap, group_qmap]))),
+                    ('Screen Mode Q-Links', ui.obj(('version', 4), ('map', [qmap, group_qmap] + [
+                        ui.obj(('Tab', 3 + t), ('SubTab', 1), ('Bank Direction', 'RowTopDown'),
+                               ('Q-Links', ui.Obj(('Q-Link %d' % (q + 1), m[q]) for q in range(16)))) for t, m in enumerate(dn_q)]))),
                     ('Program Mode Q-Links', ui.Obj(('Q-Link %d' % (q + 1), {0: 0, 1: 1}.get(q, -1)) for q in range(16))))
     (SKINS / 'TUI.json').write_text(ui.dump_json(data) + '\n')
     (SKINS / 'Q-Links.json').write_text(ui.dump_json(qlinks) + '\n')
@@ -113,6 +122,7 @@ def build(params):
 
 GROUP_FIRST = 8   # parameter index of "G Track 1"
 MIDI_PARAM = 28   # MPC Overwitch "MIDI Ch"
+BOOST_PARAM = 118  # MPC Overwitch "Boost" (0.7)
 UI_OPEN = 29      # MPC Overwitch "Choice Picker" (which drawn list is open)
 BRIDGE_UI_OPEN = 9
 BRIDGE_UI_COUNT = 17   # ui_open is 0..16 since 0.3
