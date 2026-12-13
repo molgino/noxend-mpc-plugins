@@ -18,7 +18,7 @@ SKINS = PROJECT / 'skins'
 W, H = pw.W, pw.H
 pw.ACCENT = '#e65a46'
 pw.BG = '#191919'
-ROWS = [(3, 'STATUS'), (4, 'DEVICE')]
+ROWS = [(3, 'STATUS'), (4, 'DEVICE'), (7, 'MIDI OUT'), (5, 'NOTES IN')]
 
 
 def build(params):
@@ -27,7 +27,7 @@ def build(params):
     SKINS.mkdir(parents=True, exist_ok=True)
     im, d = pw.canvas(W, H, pw.hex_rgb(pw.BG))
     make_dn2_skin.ob_header(d, 'STREAM')
-    pw.text(d, (W - 20, 22), 'NOXED · 0.7.1 PREVIEW', 11, 'bold', pw.MUTED, 'rm', spacing=1.2)
+    pw.text(d, (W - 20, 22), 'NOXED · 0.7.2 PREVIEW', 11, 'bold', pw.MUTED, 'rm', spacing=1.2)
 
     children = []
     # Output panel: source and level.

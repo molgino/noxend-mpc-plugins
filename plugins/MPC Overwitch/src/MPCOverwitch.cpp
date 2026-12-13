@@ -170,6 +170,8 @@ public:
         for (int i = 0; i < ctx.numMidiEvents; ++i)
         {
             const uint8_t* d = ctx.midi[i].data;
+            if ((d[0] & 0xF0) == 0x90 && d[2])   // diagnostics: notes from the MPC, stopped (pads) vs playing
+                (ctx.transport.playing ? notesPlaying_ : notesStopped_).fetch_add(1, std::memory_order_relaxed);
             if ((d[0] & 0xF0) == 0xB0 && ccIndex_[d[1] & 127] >= 0)   // a track CC of a control moves it
             {
                 const int k = ccIndex_[d[1] & 127];
@@ -257,9 +259,9 @@ public:
             }
             case kStatus:   out = status_;   return true;
             case kDevice:   out = device_;   return true;
-            case kStream:   out = stream_;   return true;
+            case kStream:   out = notesText_; return true;   // 0.7.2: notes from the MPC (rate is in the report)
             case kDropouts: out = dropouts_; return true;
-            case kSystem:   out = system_;   return true;
+            case kSystem:   out = midiText_; return true;   // 0.7.2: the MIDI row (system info is in the report)
             default:
                 if (index >= kGroupFirst && index < kGroupFirst + 20)
                 {
@@ -393,18 +395,22 @@ private:
         }
         lines.push_back(system_);
 
-        device += "  |  " + midi_.status(midiCh_.load(std::memory_order_relaxed));
+        // The MPC shows at most ~31 characters per row: MIDI out and notes in get a row each.
+        const std::string midiText = diag::clip(midi_.shortStatus(midiCh_.load(std::memory_order_relaxed)));
+        const std::string notesText = diag::clip(diag::fmt("in: %u stopped, %u playing", notesStopped_.load(), notesPlaying_.load()));
+        lines.push_back("midi " + midi_.status(midiCh_.load(std::memory_order_relaxed)));
+        lines.push_back("notes " + notesText);
         // Also redraw once when the first rate measurement arrives (the STREAM row showed 0.00 kHz until reopened).
         const bool rateKnown = engine_ && slot_ >= 0 && engine_->measuredRate() > 1000.0;
         const std::string group = "Group: " + groupSummary(sources);
-        std::string key = status + "|" + device + "|" + dropouts + (rateKnown ? "|rate" : "") + "|" + group;
+        std::string key = status + "|" + device + "|" + midiText + "|" + notesText + "|" + dropouts + (rateKnown ? "|rate" : "") + "|" + group;
         bool changed;
         std::string report;
         {
             std::lock_guard<std::mutex> lock(mutex_);
             changed = key != visibleKey_;
             visibleKey_ = key;
-            status_ = status; device_ = device; stream_ = stream; dropouts_ = dropouts;
+            status_ = status; device_ = device; stream_ = stream; dropouts_ = dropouts; midiText_ = midiText; notesText_ = notesText;
             groupLabel_ = diag::clip(group);
             lines_ = lines;
             devSources_ = sources;
@@ -452,7 +458,7 @@ private:
         info.name         = "MPC Overwitch";
         info.vendor       = "NOXED";   // must match plugin.json "manufacturer"
         info.uniqueId     = MPC_FOURCC(kUid[0], kUid[1], kUid[2], kUid[3]);   // must match plugin.json "uid"
-        info.version      = 701;            // 0.7.1
+        info.version      = 702;            // 0.7.2
         info.isInstrument = true;
         info.numInputs    = 0;
         info.numOutputs   = 2;
@@ -480,6 +486,8 @@ private:
     bool wasPlaying_ = false;
     std::atomic<bool> stop_{false}, dirty_{false}, pickerDirty_{false};
     std::mutex mutex_;
+    std::atomic<uint32_t> notesStopped_{0}, notesPlaying_{0};
+    std::string midiText_ = "MIDI off", notesText_ = "in: 0 stopped, 0 playing";
     std::string status_, device_, stream_, dropouts_, system_, visibleKey_, groupLabel_ = "Group: empty";
     std::vector<std::string> lines_, diagLines_;
     std::vector<ob::Source> devSources_;

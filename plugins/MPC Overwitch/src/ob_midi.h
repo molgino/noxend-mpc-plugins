@@ -217,6 +217,19 @@ public:
             default:     return "MIDI: no MIDI port found";
         }
     }
+    // Short form for a status row of at most ~31 characters.
+    std::string shortStatus(int outCh)
+    {
+        if (outCh < 0) return "Off";
+        std::lock_guard<std::mutex> l(m_);
+        switch (state_.load())
+        {
+            case kOpen:  return "ch " + std::to_string(outCh + 1) + " ok, " + std::to_string(sent_.load()) + " sent" +
+                                (dropped_.load() ? ", " + std::to_string(dropped_.load()) + " lost" : "");
+            case kError: return err_;
+            default:     return "no MIDI port found";
+        }
+    }
     uint32_t sent() const { return sent_.load(); }
 
 private:

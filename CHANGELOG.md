@@ -1,5 +1,10 @@
 # Änderungen
 
+## MPC Overwitch 0.7.2 – MIDI diagnostics (13 Dec 2026)
+
+- The MPC shows at most ~31 characters per status row, so the MIDI status at the end of the DEVICE row was cut to "M". STREAM page now has two own rows: MIDI OUT ("ch 1 ok, 42 sent", or the error) and NOTES IN (notes that reach the plugin from the MPC, counted separately with the transport stopped and playing), to tell whether live pad notes arrive at all.
+- The STATUS/DEVICE rows and the report are otherwise unchanged; no parameter changes.
+
 ## MPC Overwitch 0.7.1 – Overbridge editor style (13 Dec 2026)
 
 - All pages restyled after the official Overbridge plugin's editor (user manual 6.9): near-black background, thin outlined sections, slim ring knobs with an orange arc, values in boxes, envelope / filter / LFO / signal-path drawings. Own artwork, no logos.
