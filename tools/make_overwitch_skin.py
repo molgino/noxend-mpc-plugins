@@ -115,6 +115,7 @@ GROUP_FIRST = 8   # parameter index of "G Track 1"
 MIDI_PARAM = 28   # MPC Overwitch "MIDI Ch"
 UI_OPEN = 29      # MPC Overwitch "Choice Picker" (which drawn list is open)
 BRIDGE_UI_OPEN = 9
+BRIDGE_UI_COUNT = 17   # ui_open is 0..16 since 0.3
 MIDI_CHOICES = ['Off'] + ['Ch %d' % c for c in range(1, 17)]
 FX_NAMES = ['DELAY', 'REVERB', 'CHORUS', 'INPUT']
 
@@ -280,7 +281,9 @@ BRIDGE_ROWS = [(3, 'STATUS'), (4, 'DEVICE'), (5, 'STREAM'), (6, 'LEVELS'), (7, '
 
 
 def build_bridge(params):
-    """MPC USB Bridge 0.2: LEVEL knob (0), CARD field (1), status rows (3-7), REPORT knob (2)."""
+    """MPC USB Bridge 0.3: synth-control tabs (make_s1_skin.py), then USB: LEVEL knob (0), CARD field (1),
+    status rows (3-7), REPORT knob (2)."""
+    import make_s1_skin
     out = BRIDGE_SKINS
     out.mkdir(parents=True, exist_ok=True)
     im, d = pw.canvas(W, H, pw.hex_rgb(pw.BG))
@@ -288,7 +291,7 @@ def build_bridge(params):
     pw.line(d, [(0, 42), (W, 42)], '#232835', 1)
     pw.prism_logo(d, 22, 8)
     pw.text(d, (76, 21), 'MPC USB BRIDGE', 19, 'black', pw.TEXT, 'lm', spacing=2.2)
-    pw.text(d, (290, 22), 'NOXED · USB AUDIO DEVICE AS A PLUGIN TRACK (ROLAND S-1 ...) · 0.2.3', 12, 'semibold', pw.MUTED, 'lm', spacing=1.6)
+    pw.text(d, (290, 22), 'NOXED · USB AUDIO AND MIDI OF THE SYNTH · 0.3.0', 12, 'semibold', pw.MUTED, 'lm', spacing=1.6)
     children = []
     pw.panel_box(d, (12, 48, 412, 436), 'INPUT', subtitle='USB DEVICE TO THIS TRACK')
     children.append(pw.entry('p0', 'ubKnob', ui.obj(('version', 1), ('handleName', 'Data')), '36 96 140 118',
@@ -296,10 +299,10 @@ def build_bridge(params):
     pw.knob_name(d, 36, 96, 'LEVEL')
     pw.text(d, (212, 104), 'MIDI CHANNEL', 12, 'bold', pw.MUTED, 'lm', spacing=1.4)
     f_bm, d_bm, n_bml, d_bml, e_bml = build_picker(pw, out, 8, 'MIDI channel', MIDI_CHOICES, BRIDGE_UI_OPEN, 176, 48,
-                                                   'field-small.png', (16, 48))
+                                                   'field-small.png', (16, 48), open_count=BRIDGE_UI_COUNT)
     children.append(pw.entry('p8', f_bm, ui.obj(('version', 1), ('handleName', 'Data')), '212 120 176 48',
                              [('Data', 'Parameter 8'), ('Open', 'Parameter %d' % BRIDGE_UI_OPEN)], 'Yes', None, 'Hide'))
-    for i, t in enumerate(['Notes and CC of this', 'track to the device.']):
+    for i, t in enumerate(['Synth channel (3): notes', 'and CC of this track.']):
         pw.text(d, (212, 190 + i * 20), t, 12, 'medium', pw.DIM, 'lm')
     pw.line(d, [(28, 250), (396, 250)], '#232835', 1)
     pw.text(d, (36, 276), 'CARD', 12, 'bold', pw.MUTED, 'lm', spacing=1.4)
@@ -341,22 +344,27 @@ def build_bridge(params):
     ]
     bg = pw.entry('panel', 'Image', ui.obj(('version', 2), ('imageType', 'Regular'), ('colour', '0'), ('image', 'panel.png')),
                   '0 0 1280 628')
-    tab = ui.obj(('version', 1), ('tabName', 'USB'), ('fnKeyIndex', 0), ('fnKeySubIndex', 0),
+    s1_tabs, s1_defs, s1_q = make_s1_skin.build_tabs(out, BRIDGE_UI_COUNT)
+    tab = ui.obj(('version', 1), ('tabName', 'USB'), ('fnKeyIndex', len(s1_tabs)), ('fnKeySubIndex', 0),
                  ('componentDefinition', ui.component_definition([], [bg] + children + [e_bml], 'ff12141a')),
                  ('qlinkBoundsData', ['20 88 384 264']))
+    defs = s1_defs + [kv for kv in defs if kv[0] not in dict(s1_defs)]
     data = ui.obj(('pageData', ui.obj(
         ('version', 1),
         ('componentDefinitions', ui.obj(('version', 2), ('importFiles', []),
                                         ('localComponentDefinitions', [ui.obj(('key', k), ('value', v)) for k, v in defs]))),
-        ('replacementStrings', [ui.obj(('key', 'Parameter 8'), ('value', MIDI_CHOICES))]),
+        ('replacementStrings', [ui.obj(('key', 'Parameter 8'), ('value', MIDI_CHOICES)),
+                                ui.obj(('key', 'Parameter 10'), ('value', MIDI_CHOICES))]),
         ('info', ui.obj(('version', 1), ('type', 'CompleteDescription'))),
-        ('tabs', [tab]))))
-    # Bottom row of the hardware knobs: LEVEL, CARD, REPORT, MIDI CH.
-    qmap = ui.obj(('Tab', 1), ('SubTab', 1), ('Bank Direction', 'RowTopDown'),
-                  ('Q-Links', ui.Obj(('Q-Link %d' % q, {13: 0, 14: 1, 15: 2, 16: 8}.get(q, -1)) for q in range(1, 17))))
+        ('tabs', s1_tabs + [tab]))))
+    # Synth tabs: their controls in reading order. USB: bottom row LEVEL, CARD, REPORT, MIDI CH.
+    maps = [ui.obj(('Tab', t + 1), ('SubTab', 1), ('Bank Direction', 'RowTopDown'),
+                   ('Q-Links', ui.Obj(('Q-Link %d' % (q + 1), m[q]) for q in range(16)))) for t, m in enumerate(s1_q)]
+    maps.append(ui.obj(('Tab', len(s1_tabs) + 1), ('SubTab', 1), ('Bank Direction', 'RowTopDown'),
+                       ('Q-Links', ui.Obj(('Q-Link %d' % q, {13: 0, 14: 1, 15: 2, 16: 8}.get(q, -1)) for q in range(1, 17)))))
     qlinks = ui.obj(('version', 4), ('info', ui.obj(('version', 1), ('type', 'CompleteDescription'))),
-                    ('Screen Mode Q-Links', ui.obj(('version', 4), ('map', [qmap]))),
-                    ('Program Mode Q-Links', ui.Obj(('Q-Link %d' % (q + 1), {0: 0, 1: 1, 2: 2, 3: 8}.get(q, -1)) for q in range(16))))
+                    ('Screen Mode Q-Links', ui.obj(('version', 4), ('map', maps))),
+                    ('Program Mode Q-Links', ui.Obj(('Q-Link %d' % (q + 1), s1_q[0][q]) for q in range(16))))
     (out / 'TUI.json').write_text(ui.dump_json(data) + '\n')
     (out / 'Q-Links.json').write_text(ui.dump_json(qlinks) + '\n')
     return out

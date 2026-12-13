@@ -1,33 +1,53 @@
-# NOXED MPC USB Bridge 0.2.1 – a USB audio device as a plugin track (Roland S-1 & co., preview)
+# NOXED MPC USB Bridge 0.3.0 – S-1 edition: audio, MIDI and a panel for the Roland S-1 (preview)
 
-Brings a class-compliant USB audio device that the MPC does not use as its interface (first the **Roland AIRA Compact S-1**, also T-8, J-6 and similar) into the MPC as an instrument plugin track. The plugin records the device through the MPC's own ALSA library (`libasound`, loaded at run time) and converts the audio to the MPC's rate with the same drift-correcting resampler as MPC Overwitch.
+Brings the **Roland AIRA Compact S-1** into the MPC as one instrument track: its audio comes in as the plugin's output, the MPC track plays it over USB MIDI, and the plugin has an S-1-style panel whose knobs stay in step with the hardware in both directions. Other class-compliant USB audio devices (T-8, J-6, …) still work for audio and notes; the panel and CC map are made for the S-1.
 
-**Setup (S-1):** switch **AIRA LINK off** on the S-1, connect the S-1 to the MPC by USB, load the plugin "MPC USB Bridge" on a track. After about a second STATUS shows **STREAMING**.
+**Setup:** switch **AIRA LINK off** on the S-1, connect it to the MPC by USB, load "MPC USB Bridge" on a track. The S-1's factory MIDI channels are already the plugin's defaults: synth on **channel 3**, patterns on **channel 16**.
 
-| Control | Meaning |
-|---|---|
-| LEVEL (Q-Link 13) | Output level |
-| CARD (Q-Link 14) | **Auto** = first USB audio device that is not the MPC (Roland preferred), or a fixed ALSA card |
-| REPORT (Q-Link 15) | Scrolls through the USB/ALSA report (as in 0.1) |
-| MIDI CHANNEL (Q-Link 16) | Off or channel 1–16, default 1 (the S-1 receives on channel 1 out of the box) |
+## Pages
+
+![SYNTH page](../../docs/screenshots/mpc-usb-bridge.png)
+
+| Page | What is on it | Q-Links 1–16 |
+|---|---|---|
+| SYNTH | LFO, OSCILLATOR, FILTER and ENVELOPE knobs in the S-1's section order; current pattern; SEND ALL | the 16 knobs, in blocks of four |
+| FX | reverb, delay, chorus; mod wheel, pan, expression | the 8 knobs |
+| SHIFT | the shifted functions: pulse width, PWM source, sub octave, noise mode, fine tune, bend ranges, draw/chop, LFO depth/mode/key trigger/sync, filter keyboard follow | the 16 knobs |
+| VOICE | amp envelope mode, env trigger, poly mode, transpose, portamento, damper, chord voices and their key shifts | the knobs |
+| PATTERN | the 64 patterns as BANK 1–4 × 01–16, MIDI channels, SEND ALL | pattern, synth channel, pattern channel |
+| USB | audio input level, card, MIDI channel, status rows, report (as in 0.2) | 13–16: LEVEL, CARD, REPORT, MIDI CH |
+
+Every control is a plugin parameter, so it can be turned with a Q-Link, by touch, or recorded as MPC automation.
+
+## How the sync works
+
+- **Plugin → S-1:** turning a control sends its CC on the synth channel. Changing PATTERN sends a program change on the pattern channel (0–63 = 1-01 … 4-16; the S-1 switches pattern).
+- **S-1 → plugin:** when you turn a knob on the S-1, it sends the CC and the plugin's control moves with it (the MPC is told, so it can record the move as automation). A pattern change on the S-1 moves PATTERN. A value the plugin just received is not sent back. The plugin reads the S-1's MIDI port directly, or through the ALSA sequencer when the MPC holds the port; the DEVICE row shows which ("in hw:2,0" or "in seq …").
+- **MPC track → S-1:** notes, pitch bend and CCs from the track go to the S-1 on the synth channel. A track CC that belongs to the S-1 also moves the matching control. A **program change on the track selects the pattern** (sent on the pattern channel), so pattern changes can be sequenced as program-change events too.
+- **SEND ALL** sends every control and the pattern to the S-1 at once, e.g. after loading a project. Loading a project does not send anything by itself, so the S-1 is never overwritten without you asking.
+
+CC map (all 0–127, from Roland's S-1 MIDI implementation, owner's manual v1.02): LFO rate 3, wave 12, OSC LFO 13, range 14, pulse width 15, PWM source 16, LFO depth 17, OSC bend 18, square 19, saw 20, sub 21, sub octave 22, noise 23, filter env 24, filter LFO 25, keyboard follow 26, filter bend 27, amp env mode 28, env trigger 29, sustain 30, portamento mode 31, portamento time 5, resonance 71, release 72, attack 73, cutoff 74, decay 75, fine tune 76, transpose switch 77, noise mode 78, LFO mode 79, poly mode 80, chord voices 81–83, key shifts 85–87, reverb time 89, delay time 90, reverb 91, delay 92, chorus 93, draw multiply 102, chop overtone 103, chop comb 104, LFO key trigger 105, LFO sync 106, draw switch 107; mod wheel 1, pan 10, expression 11, damper 64 and portamento switch 65 are received by the S-1 but not sent by it. The manual lists the CC numbers but not how values map to settings (e.g. which range is which wave), so switch-type controls show 0–127. **Unconfirmed:** that CC 19/20 are the square/saw levels (they sit between the oscillator controls in the list); check on the device.
+
+**Not tested on the MPC yet.** Built and tested on the computer: CC both ways, no echo, pattern changes both ways, track program change, SEND ALL, state round trip (with AddressSanitizer and ThreadSanitizer), host simulator, skin validation.
+
+## Compatibility
+
+Same plugin name, ID and folder as 0.2, so existing projects load. Parameters 0–9 are unchanged; 0.3 appends PC Ch, Pattern, Send All and the 54 S-1 controls. The default of MIDI CHANNEL is now 3 (the S-1's own channel; projects keep the channel they saved). The USB page is now the last page.
+
+## Audio (unchanged from 0.2)
 
 | Row | Meaning |
 |---|---|
 | STATUS | STREAMING / Streaming (buffering) / Waiting / ERROR with the reason |
-| DEVICE | ALSA name and USB ID of the device, plus the MIDI status after the "\|" |
+| DEVICE | ALSA name and USB ID of the device, then the MIDI out and MIDI in status |
 | STREAM | Format, device rate (set and measured) → MPC rate, period size |
 | LEVELS | Peak level, latency, drift in ppm, dropouts, overruns |
 | SYSTEM | Processor, user ID, kernel |
 
-**MIDI to the device:** notes, CCs, pitch bend, aftertouch and program changes that the MPC track sends to this plugin go straight to the device's USB MIDI port, on the channel set under **MIDI CHANNEL** (Off = send nothing). The MPC itself cannot pass MIDI on from plugins, so the plugin opens the device's MIDI port itself: directly first, and through the ALSA sequencer if the MPC holds the port. The DEVICE row shows after the "|" whether it works ("MIDI ch 1 -> hw:2,0", "MIDI: port busy …", "MIDI: device has no MIDI port"). Held notes are released when you change the channel, stop the transport or remove the plugin. Timing: at most one audio block plus 1 ms delay (a few ms). **Tip:** if the device is also set as a track's MIDI output in the MPC's own MIDI settings, notes arrive twice; switch one of them off. Tested on the computer only.
-
-**What works and what doesn't (0.2):**
-- Audio only from the device into the MPC (stereo; a mono device is copied to both sides), not back yet. MIDI goes to the device (since 0.2.1).
-- A device can only be opened by **one** plugin instance at a time; a second instance shows "ERROR: open: Device or resource busy".
-- Unplugging and replugging works: the plugin keeps searching on its own.
-- Latency about 5–15 ms. Low CPU: one capture thread plus the resampler.
-- **Parameter change from 0.1:** LEVEL and CARD are new and the order changed. Reload a track that used the 0.1 test version. From 0.2 on, IDs and order stay fixed.
-- Audio streaming and MIDI have not been tested on the MPC yet, only on the computer (see below).
+- Audio from the device into the MPC (stereo; a mono device is copied to both sides), latency about 5–15 ms, low CPU.
+- One plugin instance per device; a second one shows "ERROR: open: Device or resource busy".
+- Unplugging and replugging works: the plugin keeps searching.
+- **Tip:** if the S-1 is also set as a track's MIDI output in the MPC's own MIDI settings, notes arrive twice; switch one of them off.
 
 ## Report from 0.1 (still included)
 
@@ -60,7 +80,7 @@ Roland S-1 with AIRA LINK off: its own sound card "S1", capture and playback wit
 
 ## Tests on the computer
 
-`sh tests/run_tests.sh` (Linux with libasound): the capture engine records an ALSA "file" device that plays a 1 kHz test tone at 44.1 kHz / S32 and reads it out in real time at 48 kHz. It checks left/right level, frequency and dropouts (result: 1000.2 Hz, 0 dropouts, ~10 ms latency). Also runs in GitHub Actions.
+`sh tests/run_tests.sh` (Linux with libasound): `s1_sync_test` drives the plugin with a file standing in for the MIDI out and a FIFO for the S-1's MIDI in (CC and pattern both ways, no echo, track program change, SEND ALL, state). Then the capture engine records an ALSA "file" device that plays a 1 kHz test tone at 44.1 kHz / S32 and reads it out in real time at 48 kHz. It checks left/right level, frequency and dropouts (result: 1000.2 Hz, 0 dropouts, ~10 ms latency). Also runs in GitHub Actions.
 
 The report was checked with a recreated `/proc/asound` (variable `USB_BRIDGE_ASOUND`) and a sample S-1 description; SDK host test passed (the warning about silence is expected without a device).
 

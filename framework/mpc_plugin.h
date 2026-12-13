@@ -385,6 +385,8 @@ public:
         parameterChanged(i, params_[(size_t)i].toPlain(norm));
     }
     void  set(int i, float plain) { if (i >= 0 && i < numParams()) setNormalised(i, params_[(size_t)i].toNormalised(plain)); }
+    // True while a saved state is being applied (parameterChanged() calls during it are restores, not edits).
+    bool  isLoadingState() const { return loadingState_.load(); }
 
     // Tell the host a parameter moved (e.g. from a MIDI CC). Not from the audio thread if avoidable.
     void notifyHostParameterChanged(int i)
@@ -517,6 +519,7 @@ public:
         auto getU32 = [&](uint32_t& v) { if (pos + 4 > size) return false; v = 0; for (int i = 0; i < 4; ++i) v |= (uint32_t)data[pos + (size_t)i] << (8 * i); pos += 4; return true; };
         uint32_t version = 0, n = 0;
         if (!getU32(version) || !getU32(n)) return false;
+        struct Flag { std::atomic<bool>& f; Flag(std::atomic<bool>& x) : f(x) { f.store(true); } ~Flag() { f.store(false); } } flag(loadingState_);
         for (uint32_t k = 0; k < n; ++k)
         {
             if (pos >= size) return false;
@@ -618,6 +621,7 @@ protected:
     PluginInfo info_;
     std::vector<Param> params_;
     std::vector<std::atomic<float>*> values_;   // heap-allocated so the vector can grow during construction
+    std::atomic<bool> loadingState_{false};
     std::vector<Program> programs_;
     int currentProgram_ = 0;
     double sampleRate_ = 44100.0;

@@ -6,7 +6,7 @@ Open-source plugins for Akai MPC standalone (MPC Live/X/One/Key/Force, MPC OS 3.
 [inMusic MPC Plugin Builder SDK](https://github.com/inmusic-software/mpc-plugin-builder-sdk):
 two instruments and three bridges to external hardware. **Contributions are very welcome**, see [Contributing](#contributing).
 
-**Acidline 0.3.0 · Prism Wave 0.1.4 · MPC Overwitch 0.5.1 · MPC Overwitch Send 0.5.1 · MPC USB Bridge 0.2.2.**
+**Acidline 0.3.0 · Prism Wave 0.1.4 · MPC Overwitch 0.6.0 · MPC Overwitch Send 0.6.0 · MPC USB Bridge 0.3.0.**
 Acidline, Prism Wave and MPC Overwitch have been tried on an MPC Live III; plugins marked *preview* have not had every feature checked on hardware yet (details in each plugin's README).
 
 > **How this was made:** these plugins are vibecoded. They were built with an AI coding assistant (Claude) and tested on real hardware by the author. The code is all here; reviews and fixes from people who know DSP, USB audio or C++ are very welcome.
@@ -26,7 +26,7 @@ More Prism Wave pages: [Filter/FX](docs/screenshots/prism-wave-filter.png) · [E
 | **Prism Wave** | Original, Serum-inspired wavetable synth: eight voices, two oscillators with up to three unison voices each, sub/noise, filter, two ADSRs, two LFOs, four modulation routes, chorus, delay and eight presets. [README](plugins/Prism%20Wave/README.md) |
 | **MPC Overwitch** *(preview)* | Overbridge for Elektron devices (tested with Digitone II) directly on the MPC, based on Overwitch (GPL-3): device tracks as plugin tracks, up to 16 at once, groups of several outputs, MIDI to the device, 48 → 44.1 kHz with drift correction. [README](plugins/MPC%20Overwitch/README.md) |
 | **MPC Overwitch Send** *(preview, effect)* | Sends MPC tracks over Overbridge into the Elektron device's inputs (Digitone II: Main, Delay, Reverb, Chorus). [README](plugins/MPC%20Overwitch%20Send/README.md) |
-| **MPC USB Bridge** *(preview)* | Brings a class-compliant USB audio device that the MPC does not use as its interface (Roland S-1 first) in as a plugin track, with drift correction and MIDI to the device. [README](plugins/MPC%20USB%20Bridge/README.md) |
+| **MPC USB Bridge** *(preview)* | The Roland S-1 as one MPC track: its USB audio in, MIDI out, and an S-1-style panel whose knobs and pattern stay in step with the hardware both ways (all CCs, pattern change by program change). Other class-compliant USB audio devices work for audio and notes. [README](plugins/MPC%20USB%20Bridge/README.md) |
 
 Acidline is not a circuit-accurate TB-303 emulation and Prism Wave is not a full Serum 2 clone.
 No proprietary Roland or Xfer code, samples or presets are included.

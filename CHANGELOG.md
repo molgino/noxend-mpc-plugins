@@ -1,5 +1,14 @@
 # Änderungen
 
+## MPC USB Bridge 0.3.0 – S-1 edition (13 Dec 2026)
+
+- Panel for the Roland S-1: pages SYNTH (LFO / OSCILLATOR / FILTER / ENVELOPE in the hardware's order), FX, SHIFT, VOICE and PATTERN (4 × 16 grid), then USB. Original artwork, no logos.
+- All 54 CCs of the S-1's MIDI implementation are plugin parameters: turning one sends the CC on the synth channel, and turning the knob on the S-1 moves the plugin's control (MIDI in from the device, direct or through the ALSA sequencer). No echo.
+- PATTERN 1-01 … 4-16: sends a program change on the pattern channel (default 16); the S-1's own pattern changes and program changes on the MPC track move it. SEND ALL pushes everything to the S-1.
+- MIDI CHANNEL defaults to 3 (the S-1's own channel); new PC Ch defaults to 16. Same name, ID and folder; parameters only appended, so 0.2 projects load.
+- SDK framework: `isLoadingState()`, so a state load does not close or reopen drawn lists.
+- Offline: sync test with AddressSanitizer and ThreadSanitizer, host simulator, skin validation. Not yet checked on hardware.
+
 
 ## MPC Overwitch 0.6.0 / MPC Overwitch Send 0.6.0 / MPC USB Bridge 0.2.3 – drawn choice lists (20 Nov 2026)
 

@@ -1,7 +1,7 @@
 {
   "name": "MPC USB Bridge",
   "manufacturer": "NOXED",
-  "version": "0.2.3",
+  "version": "0.3.0",
   "format": "vst2",
   "kind": "instrument",
   "uid": "NXbD",
@@ -10,7 +10,7 @@
   "category": "Generator",
   "file32": "VST/mpc-usb-bridge-arm32.so",
   "file64": "VST/mpc-usb-bridge-arm64.so",
-  "description": "MPC USB Bridge: brings a class-compliant USB audio device that the MPC does not use as its interface (Roland AIRA Compact S-1 etc.) into the MPC as a plugin track, with drift-following sample-rate conversion.",
+  "description": "MPC USB Bridge: the Roland S-1 as an MPC track - USB audio in, MIDI out, and a panel whose knobs and pattern follow the hardware both ways.",
   "author": "NOXED",
   "url": "",
   "license": "GPL-3.0-or-later"

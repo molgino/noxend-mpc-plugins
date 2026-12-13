@@ -14,4 +14,9 @@ pcm.ubtest { type file slave.pcm "null" file "/dev/null" infile "$T/in.raw" form
 CONF
 ${CXX:-g++} -std=c++17 -O2 -I../../../framework capture_test.cpp -o "$T/capture_test" -lpthread -ldl
 HOME="$T" USB_BRIDGE_PCM=ubtest USB_BRIDGE_TEST_PACE=1 "$T/capture_test"
+# S-1 edition: CC / pattern sync both ways, no echo, SEND ALL (a file stands in for the MIDI out, a FIFO
+# for the S-1's MIDI in).
+mkfifo "$T/s1in"
+${CXX:-g++} -std=c++17 -O1 -g -fsanitize=address,undefined -I../../../framework -I../src s1_sync_test.cpp -o "$T/s1_sync_test" -lpthread -ldl
+OB_MIDI_DEV="$T/s1out" UB_MIDI_IN="$T/s1in" "$T/s1_sync_test"
 rm -rf "$T"

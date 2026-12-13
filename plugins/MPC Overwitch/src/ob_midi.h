@@ -193,6 +193,8 @@ public:
         else if (st == 0xB0 && (b == 123 || b == 120)) std::memset(held_, 0, sizeof(held_));
         send(a, b, c, (uint8_t)n);
     }
+    // Audio thread: one message as it is (no re-channelling), e.g. a CC or program change the plugin makes.
+    void sendRaw(uint8_t a, uint8_t b, uint8_t c, uint8_t n) { send(a, b, c, n); }
     // Audio thread: on transport stop / reset.
     void releaseHeld()
     {

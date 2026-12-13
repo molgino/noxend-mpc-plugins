@@ -11,8 +11,17 @@
 //   1 Card    Auto = first USB audio card that is not the MPC (Roland preferred), or a fixed ALSA card
 //   2 Report  scrolls the USB / ALSA report (also written to MPC-USB-Bridge-Report.txt)
 //   3..7      read-only rows Status, Device, Stream, Levels, System
-//   8 MIDI Ch Off or 1..16: notes / CC / pitch bend / aftertouch / program changes of this MPC track go
-//             to the device's own MIDI port on this channel (ob_midi.h; the MPC host itself cannot)
+//   8 MIDI Ch Off or 1..16: notes / CC / pitch bend / aftertouch of this MPC track go to the device's own
+//             MIDI port on this channel (ob_midi.h; the MPC host itself cannot). S-1 synth part: channel 3.
+//   9 ui_open UI only: which drawn pick-list is open
+// 0.3 (S-1 edition), appended:
+//  10 PC Ch    channel for pattern changes (S-1: 16)
+//  11 Pattern  0..63 = 1-01..4-16; a change sends a program change on PC Ch (also from the track's own
+//              program changes, and the S-1's pattern changes move it)
+//  12 Send All momentary: sends every control below and the pattern to the S-1
+//  13..66      the S-1's CCs (s1_map.h), 0..127. Turning one sends the CC on MIDI Ch; a CC from the MPC
+//              track or from the S-1 itself (ub_midiin.h) moves the control. A value the plugin just
+//              received is not sent back.
 // Licence: GPL-3.0-or-later.
 
 #include "mpc_plugin.h"
@@ -21,6 +30,8 @@
 #include "ub_alsa.h"
 #include "../../MPC Overwitch/src/ob_midi.h"
 #include "ub_diag.h"
+#include "ub_midiin.h"
+#include "s1_map.h"
 
 #include <algorithm>
 #include <atomic>
@@ -34,9 +45,11 @@
 
 namespace {
 
-enum ParamIndex { kLevel = 0, kCard, kLine, kStatus, kDevice, kStream, kLevels, kSystem, kMidiCh, kUiOpen, kNumParams };
+enum ParamIndex { kLevel = 0, kCard, kLine, kStatus, kDevice, kStream, kLevels, kSystem, kMidiCh, kUiOpen,
+                  kPcCh, kPattern, kSendAll, kCcFirst, kNumParams = kCcFirst + s1::kNumControls };
 constexpr int kMaxLines = 96;
 constexpr int kMaxCard = 16;
+constexpr int kUiOpenMax = 16;   // picker k+1 for parameter k <= 15 (0.3: PC Ch = 10)
 
 } // namespace
 
@@ -58,16 +71,31 @@ public:
         }
         std::vector<std::string> chans = {"Off"};
         for (int c = 1; c <= 16; ++c) chans.push_back(std::to_string(c));
-        addParam(mpc::choiceParam("midich", "MIDI Ch", chans, 1));
+        addParam(mpc::choiceParam("midich", "MIDI Ch", chans, 3));   // S-1 synth part receives on channel 3
         // UI only: open drawn pick-list (0 none, k+1 = parameter k); MPC's native list overlay is empty for VST2.
-        mpc::Param pick = mpc::intParam("ui_open", "Choice Picker", 0, kUiOpen, 0);
+        mpc::Param pick = mpc::intParam("ui_open", "Choice Picker", 0, kUiOpenMax, 0);
         pick.automatable = false;
         addParam(pick);
+        // S-1 edition (0.3): appended, see the list at the top.
+        addParam(mpc::choiceParam("pcch", "PC Ch", chans, 16));
+        addParam(mpc::intParam("pattern", "Pattern", 0, 63, 0));
+        mpc::Param all = mpc::boolParam("send_all", "Send All", false);
+        all.automatable = false;
+        addParam(all);
+        for (int i = 0; i < 128; ++i) ccIndex_[i] = -1;
+        for (int i = 0; i < s1::kNumControls; ++i)
+        {
+            const s1::Control& c = s1::kControls[i];
+            addParam(mpc::intParam(c.id, c.name, 0, 127, c.def));
+            ccIndex_[c.cc] = i;
+            known_[i].store(c.def, std::memory_order_relaxed);
+        }
         rep_ = ubdiag::scan(++scans_);
         rows();
         write();
         capture_.start();
         midi_.start();
+        midiIn_.start();
         monitor_ = std::thread([this] { run(); });
     }
 
@@ -75,6 +103,7 @@ public:
     {
         stop_.store(true);
         if (monitor_.joinable()) monitor_.join();
+        midiIn_.stop();
         midi_.stop();
         capture_.stop();
     }
@@ -85,10 +114,21 @@ public:
         srcRate_ = 0.0;   // re-primed on the next block
         gain_ = 0.0f;
     }
-    void reset() override { reader_.reset(); midi_.releaseHeld(); set(kUiOpen, 0); }
+    void reset() override
+    {
+        reader_.reset();
+        midi_.releaseHeld();
+        // Lists start closed when the plugin starts; a project load keeps what was saved (normally closed).
+        if (!justLoaded_.exchange(false)) set(kUiOpen, 0);
+        // After a state load the controls hold the project's values: take them as known, send nothing
+        // (SEND ALL pushes them to the S-1 when wanted).
+        for (int i = 0; i < s1::kNumControls; ++i) known_[i].store(ccValue(i), std::memory_order_relaxed);
+        knownPattern_.store((int)std::lround(get(kPattern)), std::memory_order_relaxed);
+    }
 
     void parameterChanged(int index, float) override
     {
+        if (isLoadingState()) { justLoaded_.store(true); return; }
         if (index != kUiOpen && (int)std::lround(get(kUiOpen)) == index + 1) set(kUiOpen, 0);
         if (index == kUiOpen) pickerDirty_.store(true);
     }
@@ -99,8 +139,29 @@ public:
         const int ch = (int)std::lround(get(kMidiCh)) - 1;
         if (wasPlaying_ && !ctx.transport.playing) midi_.releaseHeld();
         wasPlaying_ = ctx.transport.playing;
-        for (int i = 0; i < ctx.numMidiEvents; ++i) midi_.process(ctx.midi[i].data, ctx.midi[i].size, ch);
+        const int pcCh = (int)std::lround(get(kPcCh)) - 1;
+        for (int i = 0; i < ctx.numMidiEvents; ++i)
+        {
+            const uint8_t* d = ctx.midi[i].data;
+            const uint8_t st = d[0] & 0xF0;
+            if (st == 0xC0)   // the track's program change selects the S-1 pattern (sent below on PC Ch)
+            {
+                set(kPattern, (float)(d[1] & 63));
+                patternDirty_.store(true, std::memory_order_relaxed);
+                continue;
+            }
+            if (st == 0xB0 && ccIndex_[d[1] & 127] >= 0)   // a track CC moves the control; forwarded as usual
+            {
+                const int k = ccIndex_[d[1] & 127];
+                known_[k].store(d[2] & 127, std::memory_order_relaxed);
+                set(kCcFirst + k, (float)(d[2] & 127));
+                dirty_.fetch_or(1ull << k, std::memory_order_relaxed);
+            }
+            midi_.process(d, ctx.midi[i].size, ch);
+        }
         midiCh_.store(ch, std::memory_order_relaxed);
+        pcCh_.store(pcCh, std::memory_order_relaxed);
+        syncToDevice(ch, pcCh);
 
         float* l = ctx.outputs[0];
         float* r = ctx.outputs[1];
@@ -169,16 +230,81 @@ public:
             case kLevels: out = levels_; return true;
             case kSystem: out = rep_.system; return true;
             case kMidiCh:
+            case kPcCh:
             {
                 int c = (int)std::lround(plain);
                 out = c <= 0 ? "Off" : "Ch " + std::to_string(c);
                 return true;
             }
+            case kPattern:
+            {
+                char b[8];
+                s1::patternName((int)std::lround(plain), b, sizeof(b));
+                out = b;
+                return true;
+            }
+            case kSendAll: out = plain >= 0.5f ? "Sending" : "Send all"; return true;
             default: return false;
         }
     }
 
 private:
+    int ccValue(int i) const { return std::max(0, std::min(127, (int)std::lround(get(kCcFirst + i)))); }
+
+    // Audio thread: every control whose value differs from what the S-1 is known to hold goes out as a CC;
+    // a changed pattern as a program change. SEND ALL sends everything once per press.
+    void syncToDevice(int ch, int pcCh)
+    {
+        const bool all = getBool(kSendAll);
+        const bool fire = all && !sendAllLatch_;
+        sendAllLatch_ = all;
+        for (int i = 0; i < s1::kNumControls; ++i)
+        {
+            const int v = ccValue(i);
+            if (fire || v != known_[i].load(std::memory_order_relaxed))
+            {
+                if (ch >= 0) midi_.sendRaw((uint8_t)(0xB0 | ch), (uint8_t)s1::kControls[i].cc, (uint8_t)v, 3);
+                known_[i].store(v, std::memory_order_relaxed);
+            }
+        }
+        const int p = std::max(0, std::min(63, (int)std::lround(get(kPattern))));
+        if (fire || p != knownPattern_.load(std::memory_order_relaxed))
+        {
+            if (pcCh >= 0) midi_.sendRaw((uint8_t)(0xC0 | pcCh), (uint8_t)p, 0, 2);
+            knownPattern_.store(p, std::memory_order_relaxed);
+        }
+        if (fire) sendAllDone_.store(true, std::memory_order_relaxed);
+    }
+
+    // Receiver thread: what the S-1 sends (its knobs, its pattern changes) moves the plugin's controls.
+    void fromDevice(uint8_t status, uint8_t d1, uint8_t d2)
+    {
+        const int ch = status & 15, st = status & 0xF0;
+        if (st == 0xB0 && ch == midiCh_.load(std::memory_order_relaxed) && ccIndex_[d1 & 127] >= 0)
+        {
+            const int k = ccIndex_[d1 & 127];
+            set(kCcFirst + k, (float)(d2 & 127));                 // value first, then "known": at worst the
+            known_[k].store(d2 & 127, std::memory_order_relaxed);  // same value is sent back once
+            dirty_.fetch_or(1ull << k, std::memory_order_relaxed);
+        }
+        else if (st == 0xC0 && ch == pcCh_.load(std::memory_order_relaxed))
+        {
+            set(kPattern, (float)(d1 & 63));
+            knownPattern_.store(d1 & 63, std::memory_order_relaxed);
+            patternDirty_.store(true, std::memory_order_relaxed);
+        }
+    }
+
+    // Monitor thread: tell the MPC about controls the plugin moved by itself, so their knobs follow.
+    void notifyMoved()
+    {
+        uint64_t m = dirty_.exchange(0, std::memory_order_relaxed);
+        for (int i = 0; m && i < s1::kNumControls; ++i)
+            if (m & (1ull << i)) notifyHostParameterChanged(kCcFirst + i);
+        if (patternDirty_.exchange(false, std::memory_order_relaxed)) notifyHostParameterChanged(kPattern);
+        if (sendAllDone_.exchange(false, std::memory_order_relaxed)) { set(kSendAll, 0.0f); notifyHostParameterChanged(kSendAll); }
+    }
+
     // Updates the status rows twice a second and the full report every 10 s; redraws the page when a
     // visible row changed.
     void run()
@@ -190,6 +316,7 @@ private:
             {
                 std::this_thread::sleep_for(std::chrono::milliseconds(25));
                 if (pickerDirty_.exchange(false)) { notifyHostParameterChanged(kUiOpen); requestDisplayUpdate(); }
+                notifyMoved();
             }
             if (stop_.load()) break;
             if (++tick % 20 == 0)
@@ -227,7 +354,7 @@ private:
             default:                      status = "Stopped"; break;
         }
         if (device.empty()) device = "-";
-        device += "  |  " + midi_.status(midiCh_.load(std::memory_order_relaxed));
+        device += "  |  " + midi_.status(midiCh_.load(std::memory_order_relaxed)) + "  |  " + midiIn_.status();
         if (st == ub::Capture::kStreaming)
         {
             stream = diag::fmt("%s %.1f kHz (measured %.2f) -> MPC %.1f kHz, period %d", capture_.format().c_str(),
@@ -272,7 +399,7 @@ private:
         info.name         = "MPC USB Bridge";
         info.vendor       = "NOXED";   // must match plugin.json "manufacturer"
         info.uniqueId     = MPC_FOURCC(kUid[0], kUid[1], kUid[2], kUid[3]);   // must match plugin.json "uid"
-        info.version      = 230;            // 0.2.3
+        info.version      = 300;            // 0.3.0
         info.isInstrument = true;
         info.numInputs    = 0;
         info.numOutputs   = 2;
@@ -284,8 +411,16 @@ private:
 
     ub::Capture capture_;
     obmidi::Forwarder midi_{[this] { return capture_.card(); }};
-    std::atomic<int> midiCh_{0};
+    ubmidi::Receiver midiIn_{[this] { return capture_.card(); },
+                             [this](uint8_t s, uint8_t a, uint8_t b) { fromDevice(s, a, b); }};
+    std::atomic<int> midiCh_{2}, pcCh_{15};
     bool wasPlaying_ = false;
+    int ccIndex_[128];                                  // CC number -> control index, -1 = not an S-1 control
+    std::atomic<int> known_[s1::kNumControls];          // value the S-1 is known to hold
+    std::atomic<int> knownPattern_{0};
+    std::atomic<uint64_t> dirty_{0};                    // controls moved by MIDI, host not told yet
+    std::atomic<bool> patternDirty_{false}, sendAllDone_{false};
+    bool sendAllLatch_ = false;                         // audio thread
     ob::DriftReader reader_;
     double hostRate_ = 44100.0, srcRate_ = 0.0, driftAvg_ = 0.0;
     float gain_ = 0.0f;
@@ -294,7 +429,7 @@ private:
     std::mutex mutex_;
     ubdiag::Report rep_;
     std::string status_ = "Starting...", device_ = "-", stream_ = "-", levels_ = "-";
-    std::atomic<bool> stop_{false}, pickerDirty_{false};
+    std::atomic<bool> stop_{false}, pickerDirty_{false}, justLoaded_{false};
     std::thread monitor_;
     std::string lastWritten_;
     int scans_ = 0;

@@ -62,14 +62,15 @@ def install(pw, pages, params, ui_open=56):
     return definitions
 
 
-def build_picker(pw, out, target, title, choices, ui_open, field_w, field_h, field_img, popup_xy=(16, 48), font=22):
+def build_picker(pw, out, target, title, choices, ui_open, field_w, field_h, field_img, popup_xy=(16, 48), font=22,
+                 open_count=None):
     """One drawn pick-list for parameter `target` (the Open MPC recipe, verified on a Live III):
     a field = Value label under a transparent radio Button on `ui_open` (buttonId target+1), and a
     list = panel + one radio Button per option (caption baked in) + an X Button (buttonId 0 on ui_open),
     shown with IndexedEnabling/<target+1>/<ui_open+1>/Parameter <ui_open>.
     Returns (field_def_name, field_def, popup_def_name, popup_def, popup_entry). The page entry that uses
     the field definition must remap ('Data', 'Parameter <target>') and ('Open', 'Parameter <ui_open>')."""
-    open_count = ui_open + 1
+    open_count = open_count or ui_open + 1   # = ui_open's maximum + 1
 
     def art(filename, w, h, caption='', lit=False, transparent=False):
         im, d = pw.canvas(w, h, (0, 0, 0, 0))
