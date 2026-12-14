@@ -347,6 +347,9 @@ def build_tabs(out, first_tab):
         for sec in secs:
             title, x, y, w, h, items, extra = sec
             section(d, x, y, w, h, title)
+            while len(params) % 4:   # each section starts a new Q-Link bank
+                params.append(-1)
+                cells.append(None)
             for k, (cc, label) in enumerate(items):
                 cx, cy = cell_xy(sec, k)
                 knob_cell(d, cx, cy, label)
@@ -389,12 +392,16 @@ def build_tabs(out, first_tab):
                       '0 0 1280 628')
         qb = []
         for b in range(0, len(cells), 4):
-            blk = cells[b:b + 4]
+            blk = [c for c in cells[b:b + 4] if c]
+            if not blk:
+                qb.append('0 0 0 0')
+                continue
             x0 = min(p[0] for p in blk); y0 = min(p[1] for p in blk)
             x1 = max(p[0] for p in blk) + KW; y1 = max(p[1] for p in blk) + KH - 8
             qb.append('%d %d %d %d' % (x0 - 4, y0 - 4, x1 - x0 + 8, y1 - y0 + 8))
         tabs.append(ui.obj(('version', 1), ('tabName', tab), ('fnKeyIndex', first_tab + t), ('fnKeySubIndex', 0),
                            ('componentDefinition', ui.component_definition([], [bg] + kids, 'ff151515')),
                            ('qlinkBoundsData', qb[:4])))
+        assert len(params) <= 16, (tab, len(params))
         qmaps.append((params + [-1] * 16)[:16])
     return tabs, defs, qmaps

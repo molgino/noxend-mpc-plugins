@@ -45,6 +45,7 @@
 
 namespace {
 
+static_assert(s1::kNumControls <= 63, "bit 63 of the move masks is the pattern");
 enum ParamIndex { kLevel = 0, kCard, kLine, kStatus, kDevice, kStream, kLevels, kSystem, kMidiCh, kUiOpen,
                   kPcCh, kPattern, kSendAll, kCcFirst, kNumParams = kCcFirst + s1::kNumControls };
 constexpr int kMaxLines = 96;
@@ -118,6 +119,9 @@ public:
     {
         reader_.reset();
         midi_.releaseHeld();
+        for (int b = 0; b < 64; ++b)   // close open edit gestures
+            if (editing_ & (1ull << b)) endHostEdit(paramOfBit(b));
+        editing_ = 0;
         // Lists start closed when the plugin starts; a project load keeps what was saved (normally closed).
         if (!justLoaded_.exchange(false)) set(kUiOpen, 0);
         // After a state load the controls hold the project's values: take them as known, send nothing
@@ -147,7 +151,7 @@ public:
             if (st == 0xC0)   // the track's program change selects the S-1 pattern (sent below on PC Ch)
             {
                 set(kPattern, (float)(d[1] & 63));
-                patternDirty_.store(true, std::memory_order_relaxed);
+                trackMoved_ |= 1ull << 63;   // bit 63 = PATTERN (54 controls use bits 0..53)
                 continue;
             }
             if (st == 0xB0 && ccIndex_[d[1] & 127] >= 0)   // a track CC moves the control; forwarded as usual
@@ -155,13 +159,14 @@ public:
                 const int k = ccIndex_[d[1] & 127];
                 known_[k].store(d[2] & 127, std::memory_order_relaxed);
                 set(kCcFirst + k, (float)(d[2] & 127));
-                dirty_.fetch_or(1ull << k, std::memory_order_relaxed);
+                trackMoved_ |= 1ull << k;
             }
             midi_.process(d, ctx.midi[i].size, ch);
         }
         midiCh_.store(ch, std::memory_order_relaxed);
         pcCh_.store(pcCh, std::memory_order_relaxed);
         syncToDevice(ch, pcCh);
+        reportMoves(ctx.numFrames, ctx.sampleRate);
 
         float* l = ctx.outputs[0];
         float* r = ctx.outputs[1];
@@ -291,17 +296,38 @@ private:
         {
             set(kPattern, (float)(d1 & 63));
             knownPattern_.store(d1 & 63, std::memory_order_relaxed);
-            patternDirty_.store(true, std::memory_order_relaxed);
+            dirty_.fetch_or(1ull << 63, std::memory_order_relaxed);
         }
     }
 
-    // Monitor thread: tell the MPC about controls the plugin moved by itself, so their knobs follow.
-    void notifyMoved()
+    static int paramOfBit(int b) { return b == 63 ? kPattern : kCcFirst + b; }
+
+    // Audio thread (the MPC takes audioMasterAutomate reliably only from processReplacing; it calls
+    // setParameter back from inside it with the same value, which changes nothing here).
+    // Knob moves on the S-1 are reported as edit gestures (BeginEdit, Automate..., EndEdit after 300 ms
+    // without a move), like a touch or a Q-Link turn, so the MPC can record them as automation. Moves that
+    // came from the MPC track itself are only reported (no gesture), so they are not recorded twice.
+    void reportMoves(int frames, double sr)
     {
-        uint64_t m = dirty_.exchange(0, std::memory_order_relaxed);
-        for (int i = 0; m && i < s1::kNumControls; ++i)
-            if (m & (1ull << i)) notifyHostParameterChanged(kCcFirst + i);
-        if (patternDirty_.exchange(false, std::memory_order_relaxed)) notifyHostParameterChanged(kPattern);
+        const uint64_t dev = dirty_.exchange(0, std::memory_order_relaxed);
+        const uint64_t trk = trackMoved_ & ~dev;
+        trackMoved_ = 0;
+        for (int b = 0; b < 64; ++b)
+        {
+            const uint64_t bit = 1ull << b;
+            if (dev & bit)
+            {
+                if (!(editing_ & bit)) { beginHostEdit(paramOfBit(b)); editing_ |= bit; }
+                notifyHostParameterChanged(paramOfBit(b));
+                idle_[b] = 0;
+            }
+            else if (trk & bit) notifyHostParameterChanged(paramOfBit(b));
+            else if ((editing_ & bit) && (idle_[b] += frames) > (int)(sr * 0.3))
+            {
+                endHostEdit(paramOfBit(b));
+                editing_ &= ~bit;
+            }
+        }
         if (sendAllDone_.exchange(false, std::memory_order_relaxed)) { set(kSendAll, 0.0f); notifyHostParameterChanged(kSendAll); }
     }
 
@@ -316,7 +342,6 @@ private:
             {
                 std::this_thread::sleep_for(std::chrono::milliseconds(25));
                 if (pickerDirty_.exchange(false)) { notifyHostParameterChanged(kUiOpen); requestDisplayUpdate(); }
-                notifyMoved();
             }
             if (stop_.load()) break;
             if (++tick % 20 == 0)
@@ -399,7 +424,7 @@ private:
         info.name         = "MPC USB Bridge";
         info.vendor       = "NOXED";   // must match plugin.json "manufacturer"
         info.uniqueId     = MPC_FOURCC(kUid[0], kUid[1], kUid[2], kUid[3]);   // must match plugin.json "uid"
-        info.version      = 300;            // 0.3.0
+        info.version      = 301;            // 0.3.1
         info.isInstrument = true;
         info.numInputs    = 0;
         info.numOutputs   = 2;
@@ -418,8 +443,10 @@ private:
     int ccIndex_[128];                                  // CC number -> control index, -1 = not an S-1 control
     std::atomic<int> known_[s1::kNumControls];          // value the S-1 is known to hold
     std::atomic<int> knownPattern_{0};
-    std::atomic<uint64_t> dirty_{0};                    // controls moved by MIDI, host not told yet
-    std::atomic<bool> patternDirty_{false}, sendAllDone_{false};
+    std::atomic<uint64_t> dirty_{0};                    // controls moved by the S-1 (bit 63 = pattern), host not told yet
+    std::atomic<bool> sendAllDone_{false};
+    uint64_t trackMoved_ = 0, editing_ = 0;             // audio thread only
+    int idle_[64] = {};                                 // frames since the last move of a control in a gesture
     bool sendAllLatch_ = false;                         // audio thread
     ob::DriftReader reader_;
     double hostRate_ = 44100.0, srcRate_ = 0.0, driftAvg_ = 0.0;

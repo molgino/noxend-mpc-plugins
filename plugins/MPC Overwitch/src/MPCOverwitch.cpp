@@ -183,6 +183,7 @@ public:
             midi_.process(d, ctx.midi[i].size, ch);
         }
         syncControls(ch);
+        notifyMoved();   // from the audio thread: the MPC takes audioMasterAutomate reliably only here
         midiCh_.store(ch, std::memory_order_relaxed);
 
         float* l = ctx.outputs[0];
@@ -296,7 +297,8 @@ private:
         if (fire) sendAllDone_.store(true, std::memory_order_relaxed);
     }
 
-    // Monitor thread: tell the MPC about controls moved by MIDI, release SEND ALL.
+    // Audio thread: tell the MPC about controls moved by track CCs (no edit gesture: they come from the
+    // MPC itself), release SEND ALL.
     void notifyMoved()
     {
         for (int w = 0; w < 2; ++w)
@@ -320,7 +322,6 @@ private:
             {
                 std::this_thread::sleep_for(std::chrono::milliseconds(25));
                 if (pickerDirty_.exchange(false)) { notifyHostParameterChanged(kUiOpen); requestDisplayUpdate(); }
-                notifyMoved();
             }
             if (++tick % 5 && !dirty_.load()) continue;
             bool full = tick % 20 == 0;     // diagnostics scan every 2 s while not streaming
@@ -458,7 +459,7 @@ private:
         info.name         = "MPC Overwitch";
         info.vendor       = "NOXED";   // must match plugin.json "manufacturer"
         info.uniqueId     = MPC_FOURCC(kUid[0], kUid[1], kUid[2], kUid[3]);   // must match plugin.json "uid"
-        info.version      = 702;            // 0.7.2
+        info.version      = 703;            // 0.7.3
         info.isInstrument = true;
         info.numInputs    = 0;
         info.numOutputs   = 2;

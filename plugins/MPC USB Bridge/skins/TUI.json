@@ -6460,12 +6460,12 @@
                         "version": 1,
                         "focussed": {
                             "version": 1,
-                            "colour": "ff12141a",
+                            "colour": "ff151515",
                             "image": ""
                         },
                         "unfocussed": {
                             "version": 1,
-                            "colour": "ff12141a",
+                            "colour": "ff151515",
                             "image": ""
                         }
                     },

@@ -393,6 +393,11 @@ public:
     {
         if (host_ && effect_) host_(effect_, audioMasterAutomate, i, 0, nullptr, getNormalised(i));
     }
+    // Bracket a parameter change the plugin makes on the user's behalf (e.g. a knob turned on external
+    // hardware) as an edit gesture, so hosts that record automation only while a control is "touched"
+    // record it: beginEdit, then notifyHostParameterChanged for each value, then endEdit.
+    void beginHostEdit(int i) { if (host_ && effect_) host_(effect_, audioMasterBeginEdit, i, 0, nullptr, 0.0f); }
+    void endHostEdit(int i)   { if (host_ && effect_) host_(effect_, audioMasterEndEdit, i, 0, nullptr, 0.0f); }
     // Ask the host to re-read parameter names/values (needed if your names change dynamically).
     void requestDisplayUpdate() { if (host_ && effect_) host_(effect_, audioMasterUpdateDisplay, 0, 0, nullptr, 0.0f); }
     // Queue a MIDI event to send to the host at the end of this process() call.

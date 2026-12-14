@@ -69,7 +69,7 @@ def header(d, page):
     pw.line(d, [(0, 42), (W, 42)], HOT, 2)
     pw.text(d, (24, 21), 'MPC USB BRIDGE', 19, 'black', '#eef0f3', 'lm', spacing=2.2)
     pw.text(d, (238, 22), 'SYNTH CONTROL · ' + page, 12, 'bold', '#9aa0aa', 'lm', spacing=1.8)
-    pw.text(d, (W - 24, 22), 'NOXED 0.3', 12, 'bold', '#9aa0aa', 'rm', spacing=1.6)
+    pw.text(d, (W - 24, 22), 'NOXED 0.3.1', 12, 'bold', '#9aa0aa', 'rm', spacing=1.6)
 
 
 def body(d):

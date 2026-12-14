@@ -27,7 +27,7 @@ def build(params):
     SKINS.mkdir(parents=True, exist_ok=True)
     im, d = pw.canvas(W, H, pw.hex_rgb(pw.BG))
     make_dn2_skin.ob_header(d, 'STREAM')
-    pw.text(d, (W - 20, 22), 'NOXED · 0.7.2 PREVIEW', 11, 'bold', pw.MUTED, 'rm', spacing=1.2)
+    pw.text(d, (W - 20, 22), 'NOXED · 0.7.3 PREVIEW', 11, 'bold', pw.MUTED, 'rm', spacing=1.2)
 
     children = []
     # Output panel: source and level.
@@ -108,12 +108,11 @@ def build(params):
         ('info', ui.obj(('version', 1), ('type', 'CompleteDescription'))),
         ('tabs', [tab, group_tab] + dn_tabs))))
     # Row 1 of the Q-Links: Source, Level; row 2: Report.
-    qmap = ui.obj(('Tab', 1), ('SubTab', 1), ('Bank Direction', 'RowTopDown'),
-                  ('Q-Links', ui.Obj(('Q-Link %d' % q, {13: 1, 14: 0, 15: MIDI_PARAM, 16: BOOST_PARAM}.get(q, -1)) for q in range(1, 17))))
+    from qlink_columns import tab_map, column_qlinks
+    qmap = tab_map(1, [0, BOOST_PARAM, 1, MIDI_PARAM])   # bank 1: LEVEL, BOOST, SOURCE, MIDI
     qlinks = ui.obj(('version', 4), ('info', ui.obj(('version', 1), ('type', 'CompleteDescription'))),
                     ('Screen Mode Q-Links', ui.obj(('version', 4), ('map', [qmap, group_qmap] + [
-                        ui.obj(('Tab', 3 + t), ('SubTab', 1), ('Bank Direction', 'RowTopDown'),
-                               ('Q-Links', ui.Obj(('Q-Link %d' % (q + 1), m[q]) for q in range(16)))) for t, m in enumerate(dn_q)]))),
+                        tab_map(3 + t, m) for t, m in enumerate(dn_q)]))),
                     ('Program Mode Q-Links', ui.Obj(('Q-Link %d' % (q + 1), {0: 0, 1: 1}.get(q, -1)) for q in range(16))))
     (SKINS / 'TUI.json').write_text(ui.dump_json(data) + '\n')
     (SKINS / 'Q-Links.json').write_text(ui.dump_json(qlinks) + '\n')
@@ -178,7 +177,7 @@ def build_group_tab():
     tab = ui.obj(('version', 1), ('tabName', 'GROUP'), ('fnKeyIndex', 1), ('fnKeySubIndex', 0),
                  ('componentDefinition', ui.component_definition([], [bg] + children, 'ff151515')),
                  ('qlinkBoundsData', ['22 98 620 112', '646 98 620 112', '22 234 620 112', '646 234 620 112']))
-    qmap = ui.obj(('Tab', 2), ('SubTab', 1), ('Bank Direction', 'RowTopDown'),
+    qmap = ui.obj(('Tab', 2), ('SubTab', 1), ('Bank Direction', 'Column'),   # pad grid = Q-Link grid
                   ('Q-Links', ui.Obj(('Q-Link %d' % q, GROUP_FIRST + (3 - (q - 1) // 4) * 4 + (q - 1) % 4) for q in range(1, 17))))
     return tab, defs, qmap
 
@@ -213,7 +212,7 @@ def build_send(params):
     pw.line(d, [(0, 42), (W, 42)], '#232835', 1)
     pw.prism_logo(d, 22, 8)
     pw.text(d, (76, 21), 'MPC OVERWITCH SEND', 19, 'black', pw.TEXT, 'lm', spacing=2.2)
-    pw.text(d, (372, 22), 'NOXED · USB AUDIO SEND · 0.6.0 PREVIEW', 12, 'semibold', pw.MUTED, 'lm', spacing=1.6)
+    pw.text(d, (372, 22), 'NOXED · USB AUDIO SEND · 0.6.1 PREVIEW', 12, 'semibold', pw.MUTED, 'lm', spacing=1.6)
     children = []
     pw.panel_box(d, (12, 48, 412, 616), 'SEND', subtitle='MPC TRACK TO DEVICE')
     pw.text(d, (36, 104), 'DESTINATION', 12, 'bold', pw.MUTED, 'lm', spacing=1.4)
@@ -273,8 +272,8 @@ def build_send(params):
         ('replacementStrings', [ui.obj(('key', 'Parameter 1'), ('value', list(choices)))]),
         ('info', ui.obj(('version', 1), ('type', 'CompleteDescription'))),
         ('tabs', [tab]))))
-    qmap = ui.obj(('Tab', 1), ('SubTab', 1), ('Bank Direction', 'RowTopDown'),
-                  ('Q-Links', ui.Obj(('Q-Link %d' % q, {13: 1, 14: 2, 15: 0}.get(q, -1)) for q in range(1, 17))))
+    from qlink_columns import tab_map
+    qmap = tab_map(1, [1, 2, 0])
     qlinks = ui.obj(('version', 4), ('info', ui.obj(('version', 1), ('type', 'CompleteDescription'))),
                     ('Screen Mode Q-Links', ui.obj(('version', 4), ('map', [qmap]))),
                     ('Program Mode Q-Links', ui.Obj(('Q-Link %d' % (q + 1), {0: 2, 1: 0, 2: 1}.get(q, -1)) for q in range(16))))
@@ -298,7 +297,7 @@ def build_bridge(params):
     pw.line(d, [(0, 42), (W, 42)], '#232835', 1)
     pw.prism_logo(d, 22, 8)
     pw.text(d, (76, 21), 'MPC USB BRIDGE', 19, 'black', pw.TEXT, 'lm', spacing=2.2)
-    pw.text(d, (290, 22), 'NOXED · USB AUDIO AND MIDI OF THE SYNTH · 0.3.0', 12, 'semibold', pw.MUTED, 'lm', spacing=1.6)
+    pw.text(d, (290, 22), 'NOXED · USB AUDIO AND MIDI OF THE SYNTH · 0.3.1', 12, 'semibold', pw.MUTED, 'lm', spacing=1.6)
     children = []
     pw.panel_box(d, (12, 48, 412, 436), 'INPUT', subtitle='USB DEVICE TO THIS TRACK')
     children.append(pw.entry('p0', 'ubKnob', ui.obj(('version', 1), ('handleName', 'Data')), '36 96 140 118',
@@ -365,13 +364,12 @@ def build_bridge(params):
         ('info', ui.obj(('version', 1), ('type', 'CompleteDescription'))),
         ('tabs', s1_tabs + [tab]))))
     # Synth tabs: their controls in reading order. USB: bottom row LEVEL, CARD, REPORT, MIDI CH.
-    maps = [ui.obj(('Tab', t + 1), ('SubTab', 1), ('Bank Direction', 'RowTopDown'),
-                   ('Q-Links', ui.Obj(('Q-Link %d' % (q + 1), m[q]) for q in range(16)))) for t, m in enumerate(s1_q)]
-    maps.append(ui.obj(('Tab', len(s1_tabs) + 1), ('SubTab', 1), ('Bank Direction', 'RowTopDown'),
-                       ('Q-Links', ui.Obj(('Q-Link %d' % q, {13: 0, 14: 1, 15: 2, 16: 8}.get(q, -1)) for q in range(1, 17)))))
+    from qlink_columns import tab_map, column_qlinks
+    maps = [tab_map(t + 1, m) for t, m in enumerate(s1_q)]
+    maps.append(tab_map(len(s1_tabs) + 1, [0, 1, 2, 8]))   # USB: LEVEL, CARD, REPORT, MIDI CH
     qlinks = ui.obj(('version', 4), ('info', ui.obj(('version', 1), ('type', 'CompleteDescription'))),
                     ('Screen Mode Q-Links', ui.obj(('version', 4), ('map', maps))),
-                    ('Program Mode Q-Links', ui.Obj(('Q-Link %d' % (q + 1), s1_q[0][q]) for q in range(16))))
+                    ('Program Mode Q-Links', column_qlinks(s1_q[0])))
     (out / 'TUI.json').write_text(ui.dump_json(data) + '\n')
     (out / 'Q-Links.json').write_text(ui.dump_json(qlinks) + '\n')
     return out

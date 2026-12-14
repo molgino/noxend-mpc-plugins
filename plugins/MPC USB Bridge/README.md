@@ -1,4 +1,4 @@
-# NOXED MPC USB Bridge 0.3.0 – S-1 edition: audio, MIDI and a panel for the Roland S-1 (preview)
+# NOXED MPC USB Bridge 0.3.1 – S-1 edition: audio, MIDI and a panel for the Roland S-1 (preview)
 
 Brings the **Roland AIRA Compact S-1** into the MPC as one instrument track: its audio comes in as the plugin's output, the MPC track plays it over USB MIDI, and the plugin has an S-1-style panel whose knobs stay in step with the hardware in both directions. Other class-compliant USB audio devices (T-8, J-6, …) still work for audio and notes; the panel and CC map are made for the S-1.
 
@@ -22,7 +22,7 @@ Every control is a plugin parameter, so it can be turned with a Q-Link, by touch
 ## How the sync works
 
 - **Plugin → S-1:** turning a control sends its CC on the synth channel. Changing PATTERN sends a program change on the pattern channel (0–63 = 1-01 … 4-16; the S-1 switches pattern).
-- **S-1 → plugin:** when you turn a knob on the S-1, it sends the CC and the plugin's control moves with it (the MPC is told, so it can record the move as automation). A pattern change on the S-1 moves PATTERN. A value the plugin just received is not sent back. The plugin reads the S-1's MIDI port directly, or through the ALSA sequencer when the MPC holds the port; the DEVICE row shows which ("in hw:2,0" or "in seq …").
+- **S-1 → plugin:** when you turn a knob on the S-1, it sends the CC and the plugin's control moves with it. Since 0.3.1 the move is reported to the MPC like a touch on the screen (an edit gesture), so with automation recording on, **turning the S-1's knobs records automation** (not yet confirmed on hardware; in 0.3.0 only touch and Q-Links recorded). A pattern change on the S-1 moves PATTERN. A value the plugin just received is not sent back. The plugin reads the S-1's MIDI port directly, or through the ALSA sequencer when the MPC holds the port; the DEVICE row shows which ("in hw:2,0" or "in seq …").
 - **MPC track → S-1:** notes, pitch bend and CCs from the track go to the S-1 on the synth channel. A track CC that belongs to the S-1 also moves the matching control. A **program change on the track selects the pattern** (sent on the pattern channel), so pattern changes can be sequenced as program-change events too.
 - **SEND ALL** sends every control and the pattern to the S-1 at once, e.g. after loading a project. Loading a project does not send anything by itself, so the S-1 is never overwritten without you asking.
 

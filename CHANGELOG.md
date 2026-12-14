@@ -1,5 +1,13 @@
 # Änderungen
 
+## MPC USB Bridge 0.3.1, MPC Overwitch 0.7.3, MPC Overwitch Send 0.6.1 (14 Dec 2026)
+
+- **Q-Link outline was one bank off** (reported on the S-1 pages). The Q-Link maps used "Bank Direction: RowTopDown" with Q-Links 1-16 in reading order; the MPC counts the 4 x 4 grid from the bottom row and draws the outline of the bank it drives from `qlinkBoundsData`. All three plugins now use the MPC's own convention (as the SDK's gen_ui.py and the stock skins): "Column" banks, block b of four controls = Q-Links 13+b, 9+b, 5+b, 1+b, one outline rectangle per block (tools/qlink_columns.py). Overwitch track pages start every section on a new bank.
+- **USB Bridge: recording automation from the S-1's knobs.** Knob moves and pattern changes on the S-1 are now reported to the MPC from the audio thread, framed as edit gestures (audioMasterBeginEdit, Automate per value, EndEdit 300 ms after the last move), like a touch or a Q-Link turn. Before, they were reported from a background thread without a gesture, and the MPC did not record them. Moves that come from the MPC track itself are reported without a gesture, so they are not recorded twice. Not yet confirmed on hardware.
+- Overwitch: track-CC moves are reported from the audio thread too.
+- SDK framework: `beginHostEdit()` / `endHostEdit()`.
+- Tests: s1_sync_test checks the gesture with a fake host (BeginEdit + Automate for an S-1 knob, EndEdit after 300 ms, no gesture for a track CC); ASan/UBSan and ThreadSanitizer clean.
+
 ## MPC Overwitch 0.7.2 – MIDI diagnostics (13 Dec 2026)
 
 - The MPC shows at most ~31 characters per status row, so the MIDI status at the end of the DEVICE row was cut to "M". STREAM page now has two own rows: MIDI OUT ("ch 1 ok, 42 sent", or the error) and NOTES IN (notes that reach the plugin from the MPC, counted separately with the transport stopped and playing), to tell whether live pad notes arrive at all.

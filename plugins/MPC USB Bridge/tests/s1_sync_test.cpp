@@ -11,6 +11,19 @@
 #include <vector>
 
 static int fails = 0;
+// Fake host: records BeginEdit / Automate / EndEdit per parameter.
+static int g_begin[512], g_auto[512], g_end[512];
+static VstIntPtr fakeHost(AEffect*, VstInt32 op, VstInt32 idx, VstIntPtr, void*, float)
+{
+    if (op == audioMasterVersion) return 2400;
+    if (idx >= 0 && idx < 512)
+    {
+        if (op == audioMasterBeginEdit) ++g_begin[idx];
+        if (op == audioMasterAutomate) ++g_auto[idx];
+        if (op == audioMasterEndEdit) ++g_end[idx];
+    }
+    return 0;
+}
 #define CHECK(c, ...) do { if (!(c)) { std::printf("FAIL " __VA_ARGS__); std::printf("\n"); ++fails; } } while (0)
 
 static std::vector<uint8_t> readAll(const char* p)
@@ -32,7 +45,8 @@ int main()
     const char* in = std::getenv("UB_MIDI_IN");
     if (!out || !in) { std::printf("set OB_MIDI_DEV and UB_MIDI_IN\n"); return 2; }
     int wfd = ::open(in, O_RDWR | O_NONBLOCK);   // keep the FIFO open for writing
-    MPCUSBBridge p;
+    AEffect* eff = mpc::detail::createEffect(new MPCUSBBridge(), fakeHost);
+    MPCUSBBridge& p = *static_cast<MPCUSBBridge*>(static_cast<mpc::Plugin*>(eff->object));
     p.prepare(48000, 256);
     p.reset();
     float l[256], r[256];
@@ -66,6 +80,10 @@ int main()
     run(40);
     CHECK(p.getInt(k74) == 16, "CC74 from S-1 -> %d", p.getInt(k74));
     CHECK(p.getInt(kCcFirst + 9) == 99, "CC71 from S-1 -> %d", p.getInt(kCcFirst + 9));
+    // reported to the host as an edit gesture (so the MPC can record it): BeginEdit + Automate, EndEdit later
+    CHECK(g_begin[k74] == 1 && g_auto[k74] >= 1, "S-1 knob -> BeginEdit %d, Automate %d", g_begin[k74], g_auto[k74]);
+    run(80);   // > 300 ms without a move
+    CHECK(g_end[k74] == 1, "gesture closed (EndEdit %d)", g_end[k74]);
     o = readAll(out);
     CHECK(count(o, {0xB2, 74, 16}) == 0 && count(o, {0xB2, 71, 99}) == 0, "no echo of received CCs");
     // wrong channel is ignored
@@ -87,6 +105,7 @@ int main()
     (void)!::write(wfd, m3, sizeof m3);
     run(40);
     CHECK(p.getInt(kPattern) == 5, "pattern from S-1 -> %d", p.getInt(kPattern));
+    CHECK(g_begin[kPattern] == 1 && g_auto[kPattern] >= 1, "S-1 pattern change -> edit gesture");
     CHECK(count(readAll(out), {0xCF, 5}) == 0, "no echo of pattern");
 
     // 5. Track MIDI: program change selects the pattern (sent on ch16), CC moves the control and goes out.
@@ -99,6 +118,7 @@ int main()
     CHECK(count(o, {0xC2, 40}) == 0, "track PC not re-channelled to ch3");
     CHECK(p.getInt(kCcFirst + 16) == 77 && count(o, {0xB2, 91, 77}) == 1, "track CC91 -> control + sent once (%d)",
           count(o, {0xB2, 91, 77}));
+    CHECK(g_auto[kCcFirst + 16] >= 1 && g_begin[kCcFirst + 16] == 0, "track CC: reported, no gesture (not recorded twice)");
 
     // 6. SEND ALL: every control + the pattern.
     size_t before = readAll(out).size();
@@ -122,5 +142,6 @@ int main()
 
     std::printf("%s s1_sync_test\n", fails ? "FAIL" : "PASS");
     ::close(wfd);
+    eff->dispatcher(eff, effClose, 0, 0, nullptr, 0.0f);
     return fails ? 1 : 0;
 }

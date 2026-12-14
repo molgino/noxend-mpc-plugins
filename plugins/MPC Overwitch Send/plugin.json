@@ -1,7 +1,7 @@
 {
   "name": "MPC Overwitch Send",
   "manufacturer": "NOXED",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "format": "vst2",
   "kind": "effect",
   "uid": "NFpQ",
