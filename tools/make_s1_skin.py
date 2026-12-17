@@ -69,7 +69,7 @@ def header(d, page):
     pw.line(d, [(0, 42), (W, 42)], HOT, 2)
     pw.text(d, (24, 21), 'MPC USB BRIDGE', 19, 'black', '#eef0f3', 'lm', spacing=2.2)
     pw.text(d, (238, 22), 'SYNTH CONTROL · ' + page, 12, 'bold', '#9aa0aa', 'lm', spacing=1.8)
-    pw.text(d, (W - 24, 22), 'NOXED 0.3.1', 12, 'bold', '#9aa0aa', 'rm', spacing=1.6)
+    pw.text(d, (W - 24, 22), 'NOXED 0.3.2', 12, 'bold', '#9aa0aa', 'rm', spacing=1.6)
 
 
 def body(d):
@@ -133,7 +133,7 @@ def synth_page(out, L):
     section(pg.d, rx, W - 30, 72, 'PATTERN')
     pg.kids.append(pw.entry('pattern', 's1Pattern', ui.obj(('version', 1), ('handleName', 'Data')),
                             '%d 120 %d 96' % (rx, W - 30 - rx), [('Data', 'Parameter %d' % P_PAT)], 'Yes', None, 'Hide'))
-    for i, t in enumerate(['BANK-NUMBER', 'TURN OR DOUBLE-', 'TAP; GRID ON THE', 'PATTERN TAB']):
+    for i, t in enumerate(['AUTOMATION: 1% =', '1-01, 17% = 2-01,', '64% = 4-16. GRID', 'ON PATTERN TAB']):
         pw.text(pg.d, (rx + 4, 236 + i * 17), t, 10, 'bold', SUB, 'lm', spacing=0.4)
     send_all(pg, out, rx, 316, PAT_W)
     for i, t in enumerate(['THE SYNTH\'S KNOBS', 'MOVE THESE', 'KNOBS. SEND ALL', 'PUSHES THESE', 'VALUES TO IT.']):
@@ -187,7 +187,7 @@ def pattern_page(out, open_count):
     kids = [pw.focus(16 * (bw + gx), 4 * (bh + gy))]
     for p in range(64):
         bank, n = p // 16, p % 16
-        kids.append(pw.entry('pat %d' % p, 'Button', ui.button_data('pat-%d-on.png' % n, 'pat-%d-off.png' % n, p, 64),
+        kids.append(pw.entry('pat %d' % p, 'Button', ui.button_data('pat-%d-on.png' % n, 'pat-%d-off.png' % n, p + 1, 101),   # param 0..100, pattern = value - 1
                              '%d %d %d %d' % (n * (bw + gx), bank * (bh + gy), bw, bh)))
     grid_def = ui.component_definition([ui.action('Mouse Down', 'Q-Link', 'Data', '')], kids, '0')
     for bank in range(4):

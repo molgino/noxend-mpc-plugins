@@ -93,18 +93,18 @@ int main()
     CHECK(p.getInt(k74) == 16, "CC on other channel ignored");
 
     // 3. Pattern parameter -> program change on channel 16.
-    p.set(kPattern, 17);
+    p.set(kPattern, 18);   // 18 % = pattern index 17 = 2-02
     run(10);
     o = readAll(out);
     CHECK(count(o, {0xCF, 17}) == 1, "PC 17 on ch16");
-    std::string s; p.formatValue(kPattern, 17, s);
-    CHECK(s == "2-02", "pattern name %s", s.c_str());
+    std::string s; p.formatValue(kPattern, 18, s);
+    CHECK(s.rfind("2-02", 0) == 0, "pattern name %s", s.c_str());
 
     // 4. S-1 pattern change moves the parameter, no echo.
     uint8_t m3[] = {0xCF, 5};
     (void)!::write(wfd, m3, sizeof m3);
     run(40);
-    CHECK(p.getInt(kPattern) == 5, "pattern from S-1 -> %d", p.getInt(kPattern));
+    CHECK(p.getInt(kPattern) == 6, "pattern from S-1 -> %d", p.getInt(kPattern));
     CHECK(g_begin[kPattern] == 1 && g_auto[kPattern] >= 1, "S-1 pattern change -> edit gesture");
     CHECK(count(readAll(out), {0xCF, 5}) == 0, "no echo of pattern");
 
@@ -114,7 +114,7 @@ int main()
     ev[1].data[0] = 0xB0; ev[1].data[1] = 91; ev[1].data[2] = 77; ev[1].size = 3;
     run(10, ev, 2);
     o = readAll(out);
-    CHECK(p.getInt(kPattern) == 40 && count(o, {0xCF, 40}) == 1, "track PC -> pattern 40 on ch16");
+    CHECK(p.getInt(kPattern) == 41 && count(o, {0xCF, 40}) == 1, "track PC -> pattern 40 on ch16");
     CHECK(count(o, {0xC2, 40}) == 0, "track PC not re-channelled to ch3");
     CHECK(p.getInt(kCcFirst + 16) == 77 && count(o, {0xB2, 91, 77}) == 1, "track CC91 -> control + sent once (%d)",
           count(o, {0xB2, 91, 77}));
@@ -138,7 +138,7 @@ int main()
     MPCUSBBridge q;
     for (int i = 0; i < p.numParams(); ++i) q.set(i, keep[(size_t)i]);
     q.reset();
-    CHECK(q.getInt(k74) == 16 && q.getInt(kPattern) == 40, "values kept");
+    CHECK(q.getInt(k74) == 16 && q.getInt(kPattern) == 41, "values kept");
 
     std::printf("%s s1_sync_test\n", fails ? "FAIL" : "PASS");
     ::close(wfd);

@@ -79,7 +79,10 @@ public:
         addParam(pick);
         // S-1 edition (0.3): appended, see the list at the top.
         addParam(mpc::choiceParam("pcch", "PC Ch", chans, 16));
-        addParam(mpc::intParam("pattern", "Pattern", 0, 63, 0));
+        // 0..100 so that the MPC's automation editor, which shows plugin values only as a percentage, reads
+        // the pattern number directly: 1 % = 1-01, 2 % = 1-02, 17 % = 2-01 ... 64 % = 4-16 (0 and 65..100
+        // clamp to 1-01 / 4-16). 0.3.2; 0.3.0/0.3.1 used 0..63.
+        addParam(mpc::intParam("pattern", "Pattern", 0, 100, 1));
         mpc::Param all = mpc::boolParam("send_all", "Send All", false);
         all.automatable = false;
         addParam(all);
@@ -127,7 +130,7 @@ public:
         // After a state load the controls hold the project's values: take them as known, send nothing
         // (SEND ALL pushes them to the S-1 when wanted).
         for (int i = 0; i < s1::kNumControls; ++i) known_[i].store(ccValue(i), std::memory_order_relaxed);
-        knownPattern_.store((int)std::lround(get(kPattern)), std::memory_order_relaxed);
+        knownPattern_.store(patternIndex(), std::memory_order_relaxed);
     }
 
     void parameterChanged(int index, float) override
@@ -150,7 +153,7 @@ public:
             const uint8_t st = d[0] & 0xF0;
             if (st == 0xC0)   // the track's program change selects the S-1 pattern (sent below on PC Ch)
             {
-                set(kPattern, (float)(d[1] & 63));
+                set(kPattern, (float)((d[1] & 63) + 1));
                 trackMoved_ |= 1ull << 63;   // bit 63 = PATTERN (54 controls use bits 0..53)
                 continue;
             }
@@ -244,8 +247,9 @@ public:
             case kPattern:
             {
                 char b[8];
-                s1::patternName((int)std::lround(plain), b, sizeof(b));
-                out = b;
+                const int v = std::max(1, std::min(64, (int)std::lround(plain)));
+                s1::patternName(v - 1, b, sizeof(b));
+                out = std::string(b) + "  (" + std::to_string(v) + "%)";
                 return true;
             }
             case kSendAll: out = plain >= 0.5f ? "Sending" : "Send all"; return true;
@@ -254,6 +258,8 @@ public:
     }
 
 private:
+    // Pattern 0..63 (1-01 .. 4-16) from the parameter's 1..64.
+    int patternIndex() const { return std::max(0, std::min(63, (int)std::lround(get(kPattern)) - 1)); }
     int ccValue(int i) const { return std::max(0, std::min(127, (int)std::lround(get(kCcFirst + i)))); }
 
     // Audio thread: every control whose value differs from what the S-1 is known to hold goes out as a CC;
@@ -272,7 +278,7 @@ private:
                 known_[i].store(v, std::memory_order_relaxed);
             }
         }
-        const int p = std::max(0, std::min(63, (int)std::lround(get(kPattern))));
+        const int p = patternIndex();
         if (fire || p != knownPattern_.load(std::memory_order_relaxed))
         {
             if (pcCh >= 0) midi_.sendRaw((uint8_t)(0xC0 | pcCh), (uint8_t)p, 0, 2);
@@ -294,7 +300,7 @@ private:
         }
         else if (st == 0xC0 && ch == pcCh_.load(std::memory_order_relaxed))
         {
-            set(kPattern, (float)(d1 & 63));
+            set(kPattern, (float)((d1 & 63) + 1));
             knownPattern_.store(d1 & 63, std::memory_order_relaxed);
             dirty_.fetch_or(1ull << 63, std::memory_order_relaxed);
         }
@@ -424,7 +430,7 @@ private:
         info.name         = "MPC USB Bridge";
         info.vendor       = "NOXED";   // must match plugin.json "manufacturer"
         info.uniqueId     = MPC_FOURCC(kUid[0], kUid[1], kUid[2], kUid[3]);   // must match plugin.json "uid"
-        info.version      = 301;            // 0.3.1
+        info.version      = 302;            // 0.3.2
         info.isInstrument = true;
         info.numInputs    = 0;
         info.numOutputs   = 2;

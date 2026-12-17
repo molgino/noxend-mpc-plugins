@@ -1,5 +1,10 @@
 # Änderungen
 
+## MPC USB Bridge 0.3.2 – pattern readable in MPC automation (17 Dec 2026)
+
+- The MPC's automation editor shows plugin values only as a percentage (it does not ask the plugin for its text), so PATTERN 0..63 could not be read there. PATTERN now runs 0..100 and the percentage *is* the pattern number: 1 % = 1-01, 2 % = 1-02, 17 % = 2-01 … 64 % = 4-16 (0 and 65–100 clamp). The plugin shows "2-01  (17%)". Same parameter, so old projects load, but a pattern saved with 0.3.0/0.3.1 comes back as a different number (except 1-01): set it again once.
+- Tests updated (s1_sync_test).
+
 ## MPC USB Bridge 0.3.1, MPC Overwitch 0.7.3, MPC Overwitch Send 0.6.1 (14 Dec 2026)
 
 - **Q-Link outline was one bank off** (reported on the S-1 pages). The Q-Link maps used "Bank Direction: RowTopDown" with Q-Links 1-16 in reading order; the MPC counts the 4 x 4 grid from the bottom row and draws the outline of the bank it drives from `qlinkBoundsData`. All three plugins now use the MPC's own convention (as the SDK's gen_ui.py and the stock skins): "Column" banks, block b of four controls = Q-Links 13+b, 9+b, 5+b, 1+b, one outline rectangle per block (tools/qlink_columns.py). Overwitch track pages start every section on a new bank.

@@ -345,8 +345,8 @@
                                         "version": 2,
                                         "onImage": "pat-0-on.png",
                                         "offImage": "pat-0-off.png",
-                                        "buttonId": 0,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 1,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -374,8 +374,8 @@
                                         "version": 2,
                                         "onImage": "pat-1-on.png",
                                         "offImage": "pat-1-off.png",
-                                        "buttonId": 1,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 2,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -403,8 +403,8 @@
                                         "version": 2,
                                         "onImage": "pat-2-on.png",
                                         "offImage": "pat-2-off.png",
-                                        "buttonId": 2,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 3,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -432,8 +432,8 @@
                                         "version": 2,
                                         "onImage": "pat-3-on.png",
                                         "offImage": "pat-3-off.png",
-                                        "buttonId": 3,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 4,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -461,8 +461,8 @@
                                         "version": 2,
                                         "onImage": "pat-4-on.png",
                                         "offImage": "pat-4-off.png",
-                                        "buttonId": 4,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 5,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -490,8 +490,8 @@
                                         "version": 2,
                                         "onImage": "pat-5-on.png",
                                         "offImage": "pat-5-off.png",
-                                        "buttonId": 5,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 6,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -519,8 +519,8 @@
                                         "version": 2,
                                         "onImage": "pat-6-on.png",
                                         "offImage": "pat-6-off.png",
-                                        "buttonId": 6,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 7,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -548,8 +548,8 @@
                                         "version": 2,
                                         "onImage": "pat-7-on.png",
                                         "offImage": "pat-7-off.png",
-                                        "buttonId": 7,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 8,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -577,8 +577,8 @@
                                         "version": 2,
                                         "onImage": "pat-8-on.png",
                                         "offImage": "pat-8-off.png",
-                                        "buttonId": 8,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 9,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -606,8 +606,8 @@
                                         "version": 2,
                                         "onImage": "pat-9-on.png",
                                         "offImage": "pat-9-off.png",
-                                        "buttonId": 9,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 10,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -635,8 +635,8 @@
                                         "version": 2,
                                         "onImage": "pat-10-on.png",
                                         "offImage": "pat-10-off.png",
-                                        "buttonId": 10,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 11,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -664,8 +664,8 @@
                                         "version": 2,
                                         "onImage": "pat-11-on.png",
                                         "offImage": "pat-11-off.png",
-                                        "buttonId": 11,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 12,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -693,8 +693,8 @@
                                         "version": 2,
                                         "onImage": "pat-12-on.png",
                                         "offImage": "pat-12-off.png",
-                                        "buttonId": 12,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 13,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -722,8 +722,8 @@
                                         "version": 2,
                                         "onImage": "pat-13-on.png",
                                         "offImage": "pat-13-off.png",
-                                        "buttonId": 13,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 14,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -751,8 +751,8 @@
                                         "version": 2,
                                         "onImage": "pat-14-on.png",
                                         "offImage": "pat-14-off.png",
-                                        "buttonId": 14,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 15,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -780,8 +780,8 @@
                                         "version": 2,
                                         "onImage": "pat-15-on.png",
                                         "offImage": "pat-15-off.png",
-                                        "buttonId": 15,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 16,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -809,8 +809,8 @@
                                         "version": 2,
                                         "onImage": "pat-0-on.png",
                                         "offImage": "pat-0-off.png",
-                                        "buttonId": 16,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 17,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -838,8 +838,8 @@
                                         "version": 2,
                                         "onImage": "pat-1-on.png",
                                         "offImage": "pat-1-off.png",
-                                        "buttonId": 17,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 18,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -867,8 +867,8 @@
                                         "version": 2,
                                         "onImage": "pat-2-on.png",
                                         "offImage": "pat-2-off.png",
-                                        "buttonId": 18,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 19,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -896,8 +896,8 @@
                                         "version": 2,
                                         "onImage": "pat-3-on.png",
                                         "offImage": "pat-3-off.png",
-                                        "buttonId": 19,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 20,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -925,8 +925,8 @@
                                         "version": 2,
                                         "onImage": "pat-4-on.png",
                                         "offImage": "pat-4-off.png",
-                                        "buttonId": 20,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 21,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -954,8 +954,8 @@
                                         "version": 2,
                                         "onImage": "pat-5-on.png",
                                         "offImage": "pat-5-off.png",
-                                        "buttonId": 21,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 22,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -983,8 +983,8 @@
                                         "version": 2,
                                         "onImage": "pat-6-on.png",
                                         "offImage": "pat-6-off.png",
-                                        "buttonId": 22,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 23,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -1012,8 +1012,8 @@
                                         "version": 2,
                                         "onImage": "pat-7-on.png",
                                         "offImage": "pat-7-off.png",
-                                        "buttonId": 23,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 24,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -1041,8 +1041,8 @@
                                         "version": 2,
                                         "onImage": "pat-8-on.png",
                                         "offImage": "pat-8-off.png",
-                                        "buttonId": 24,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 25,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -1070,8 +1070,8 @@
                                         "version": 2,
                                         "onImage": "pat-9-on.png",
                                         "offImage": "pat-9-off.png",
-                                        "buttonId": 25,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 26,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -1099,8 +1099,8 @@
                                         "version": 2,
                                         "onImage": "pat-10-on.png",
                                         "offImage": "pat-10-off.png",
-                                        "buttonId": 26,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 27,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -1128,8 +1128,8 @@
                                         "version": 2,
                                         "onImage": "pat-11-on.png",
                                         "offImage": "pat-11-off.png",
-                                        "buttonId": 27,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 28,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -1157,8 +1157,8 @@
                                         "version": 2,
                                         "onImage": "pat-12-on.png",
                                         "offImage": "pat-12-off.png",
-                                        "buttonId": 28,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 29,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -1186,8 +1186,8 @@
                                         "version": 2,
                                         "onImage": "pat-13-on.png",
                                         "offImage": "pat-13-off.png",
-                                        "buttonId": 29,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 30,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -1215,8 +1215,8 @@
                                         "version": 2,
                                         "onImage": "pat-14-on.png",
                                         "offImage": "pat-14-off.png",
-                                        "buttonId": 30,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 31,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -1244,8 +1244,8 @@
                                         "version": 2,
                                         "onImage": "pat-15-on.png",
                                         "offImage": "pat-15-off.png",
-                                        "buttonId": 31,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 32,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -1273,8 +1273,8 @@
                                         "version": 2,
                                         "onImage": "pat-0-on.png",
                                         "offImage": "pat-0-off.png",
-                                        "buttonId": 32,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 33,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -1302,8 +1302,8 @@
                                         "version": 2,
                                         "onImage": "pat-1-on.png",
                                         "offImage": "pat-1-off.png",
-                                        "buttonId": 33,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 34,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -1331,8 +1331,8 @@
                                         "version": 2,
                                         "onImage": "pat-2-on.png",
                                         "offImage": "pat-2-off.png",
-                                        "buttonId": 34,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 35,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -1360,8 +1360,8 @@
                                         "version": 2,
                                         "onImage": "pat-3-on.png",
                                         "offImage": "pat-3-off.png",
-                                        "buttonId": 35,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 36,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -1389,8 +1389,8 @@
                                         "version": 2,
                                         "onImage": "pat-4-on.png",
                                         "offImage": "pat-4-off.png",
-                                        "buttonId": 36,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 37,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -1418,8 +1418,8 @@
                                         "version": 2,
                                         "onImage": "pat-5-on.png",
                                         "offImage": "pat-5-off.png",
-                                        "buttonId": 37,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 38,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -1447,8 +1447,8 @@
                                         "version": 2,
                                         "onImage": "pat-6-on.png",
                                         "offImage": "pat-6-off.png",
-                                        "buttonId": 38,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 39,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -1476,8 +1476,8 @@
                                         "version": 2,
                                         "onImage": "pat-7-on.png",
                                         "offImage": "pat-7-off.png",
-                                        "buttonId": 39,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 40,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -1505,8 +1505,8 @@
                                         "version": 2,
                                         "onImage": "pat-8-on.png",
                                         "offImage": "pat-8-off.png",
-                                        "buttonId": 40,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 41,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -1534,8 +1534,8 @@
                                         "version": 2,
                                         "onImage": "pat-9-on.png",
                                         "offImage": "pat-9-off.png",
-                                        "buttonId": 41,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 42,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -1563,8 +1563,8 @@
                                         "version": 2,
                                         "onImage": "pat-10-on.png",
                                         "offImage": "pat-10-off.png",
-                                        "buttonId": 42,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 43,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -1592,8 +1592,8 @@
                                         "version": 2,
                                         "onImage": "pat-11-on.png",
                                         "offImage": "pat-11-off.png",
-                                        "buttonId": 43,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 44,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -1621,8 +1621,8 @@
                                         "version": 2,
                                         "onImage": "pat-12-on.png",
                                         "offImage": "pat-12-off.png",
-                                        "buttonId": 44,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 45,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -1650,8 +1650,8 @@
                                         "version": 2,
                                         "onImage": "pat-13-on.png",
                                         "offImage": "pat-13-off.png",
-                                        "buttonId": 45,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 46,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -1679,8 +1679,8 @@
                                         "version": 2,
                                         "onImage": "pat-14-on.png",
                                         "offImage": "pat-14-off.png",
-                                        "buttonId": 46,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 47,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -1708,8 +1708,8 @@
                                         "version": 2,
                                         "onImage": "pat-15-on.png",
                                         "offImage": "pat-15-off.png",
-                                        "buttonId": 47,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 48,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -1737,8 +1737,8 @@
                                         "version": 2,
                                         "onImage": "pat-0-on.png",
                                         "offImage": "pat-0-off.png",
-                                        "buttonId": 48,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 49,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -1766,8 +1766,8 @@
                                         "version": 2,
                                         "onImage": "pat-1-on.png",
                                         "offImage": "pat-1-off.png",
-                                        "buttonId": 49,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 50,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -1795,8 +1795,8 @@
                                         "version": 2,
                                         "onImage": "pat-2-on.png",
                                         "offImage": "pat-2-off.png",
-                                        "buttonId": 50,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 51,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -1824,8 +1824,8 @@
                                         "version": 2,
                                         "onImage": "pat-3-on.png",
                                         "offImage": "pat-3-off.png",
-                                        "buttonId": 51,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 52,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -1853,8 +1853,8 @@
                                         "version": 2,
                                         "onImage": "pat-4-on.png",
                                         "offImage": "pat-4-off.png",
-                                        "buttonId": 52,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 53,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -1882,8 +1882,8 @@
                                         "version": 2,
                                         "onImage": "pat-5-on.png",
                                         "offImage": "pat-5-off.png",
-                                        "buttonId": 53,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 54,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -1911,8 +1911,8 @@
                                         "version": 2,
                                         "onImage": "pat-6-on.png",
                                         "offImage": "pat-6-off.png",
-                                        "buttonId": 54,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 55,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -1940,8 +1940,8 @@
                                         "version": 2,
                                         "onImage": "pat-7-on.png",
                                         "offImage": "pat-7-off.png",
-                                        "buttonId": 55,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 56,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -1969,8 +1969,8 @@
                                         "version": 2,
                                         "onImage": "pat-8-on.png",
                                         "offImage": "pat-8-off.png",
-                                        "buttonId": 56,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 57,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -1998,8 +1998,8 @@
                                         "version": 2,
                                         "onImage": "pat-9-on.png",
                                         "offImage": "pat-9-off.png",
-                                        "buttonId": 57,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 58,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -2027,8 +2027,8 @@
                                         "version": 2,
                                         "onImage": "pat-10-on.png",
                                         "offImage": "pat-10-off.png",
-                                        "buttonId": 58,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 59,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -2056,8 +2056,8 @@
                                         "version": 2,
                                         "onImage": "pat-11-on.png",
                                         "offImage": "pat-11-off.png",
-                                        "buttonId": 59,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 60,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -2085,8 +2085,8 @@
                                         "version": 2,
                                         "onImage": "pat-12-on.png",
                                         "offImage": "pat-12-off.png",
-                                        "buttonId": 60,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 61,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -2114,8 +2114,8 @@
                                         "version": 2,
                                         "onImage": "pat-13-on.png",
                                         "offImage": "pat-13-off.png",
-                                        "buttonId": 61,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 62,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -2143,8 +2143,8 @@
                                         "version": 2,
                                         "onImage": "pat-14-on.png",
                                         "offImage": "pat-14-off.png",
-                                        "buttonId": 62,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 63,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -2172,8 +2172,8 @@
                                         "version": 2,
                                         "onImage": "pat-15-on.png",
                                         "offImage": "pat-15-off.png",
-                                        "buttonId": 63,
-                                        "numButtonsInGroup": 64,
+                                        "buttonId": 64,
+                                        "numButtonsInGroup": 101,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
