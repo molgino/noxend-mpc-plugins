@@ -1,4 +1,4 @@
-MPC Overwitch 0.6.0
+MPC Overwitch 0.8.0
 Searching for device...
 none
 rate -
@@ -6,10 +6,11 @@ rate -
 usb thread: normal prio
 slot 1; 1 receive, 0 send
 uid 0 euid 0
-kernel 6.18.44-fc-v1607
+kernel 6.18.44-fc-v5796
 usbfs NO sysfs NO
 USB devices: 0
 No Elektron device found
-x86_64 uid0 6.18.44-fc-v1607
+x86_64 uid0 6.18.44-fc-v5796
 midi MIDI off
 notes in: 0 stopped, 0 playing
+midi in in: no device, 0 from device, 0 notes held back by mute

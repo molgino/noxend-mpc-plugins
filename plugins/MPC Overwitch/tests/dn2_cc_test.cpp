@@ -7,6 +7,8 @@
 #include "../src/MPCOverwitch.cpp"
 
 #include <cstdlib>
+#include <fcntl.h>
+#include <unistd.h>
 #include <vector>
 
 static int fails = 0;
@@ -87,6 +89,38 @@ int main()
     for (size_t i = 0; i + 2 < tail.size(); ++i) if (tail[i] == 0xB4) ++ccs;
     CHECK(ccs == dn2::kNumControls, "send all: %d CCs", ccs);
     CHECK(!p.getBool(kSendAll), "send all released");
+    // 0.8: MIDI in from the device (UB_MIDI_IN = FIFO standing in for the Digitone's USB MIDI out)
+    if (const char* in = std::getenv("UB_MIDI_IN"))
+    {
+        int wfd = ::open(in, O_RDWR | O_NONBLOCK);
+        run(60);   // receiver opens the FIFO
+        // a knob on the device moves the control, not sent back
+        uint8_t k1[] = {0xB4, 16, 77};
+        (void)!::write(wfd, k1, sizeof k1);
+        run(30);
+        o = readAll(out);
+        CHECK(p.getInt(freq) == 77 && count(o, {0xB4, 16, 77}) == 0, "device CC16 -> control, no echo");
+        // a held note, then the device mutes the track: the note is released, new notes are held back
+        mpc::MidiEvent on[1];
+        on[0].data[0] = 0x90; on[0].data[1] = 64; on[0].data[2] = 90; on[0].size = 3;
+        run(5, on, 1);
+        uint8_t m1[] = {0xB4, 94, 1};
+        (void)!::write(wfd, m1, sizeof m1);
+        run(30);
+        o = readAll(out);
+        CHECK(p.getInt(kMuteParam) == 1, "device mute -> Mute control");
+        CHECK(count(o, {0x94, 64, 90}) == 1 && (count(o, {0x84, 64, 0}) + count(o, {0x94, 64, 0})) == 1, "held note released on mute");
+        CHECK(count(o, {0xB4, 94, 1}) == 0, "mute not sent back");
+        on[0].data[1] = 67;
+        run(5, on, 1);
+        CHECK(count(readAll(out), {0x94, 67, 90}) == 0, "note held back while muted");
+        uint8_t m0[] = {0xB4, 94, 0};
+        (void)!::write(wfd, m0, sizeof m0);
+        run(30);
+        run(5, on, 1);
+        CHECK(p.getInt(kMuteParam) == 0 && count(readAll(out), {0x94, 67, 90}) == 1, "unmuted: notes pass again");
+        ::close(wfd);
+    }
     std::string st;
     std::printf("%s dn2_cc_test\n", fails ? "FAIL" : "PASS");
     return fails ? 1 : 0;

@@ -367,7 +367,10 @@ def build_tabs(out, first_tab):
                                           'MIDI CH (STREAM page) = the track\'s channel.',
                                           'A turned knob sends its CC: record it as',
                                           'MPC automation. MIDI Off: nothing is sent.',
-                                          'SEND ALL (top right) pushes every value.']):
+                                          'SEND ALL (top right) pushes every value.',
+                                          'MUTE on the device also holds back the',
+                                          'MPC\'s notes: set the device\'s MIDI CONFIG >',
+                                          'PORT CONFIG > MUTE DEST to INT + EXT.']):
                     pw.text(d, (x + 16, y + 52 + i * 26), line, 14, 'medium', TITLE, 'lm')
             elif extra == 'machine':
                 pw.text(d, (x + 14, y + 50), 'Machine of the device track:', 13, 'medium', TITLE, 'lm')

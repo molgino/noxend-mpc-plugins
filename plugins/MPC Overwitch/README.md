@@ -1,4 +1,4 @@
-# NOXED MPC Overwitch 0.7.2 – groups, MIDI and track control (preview)
+# NOXED MPC Overwitch 0.8.0 – groups, MIDI and track control (preview)
 
 MPC Overwitch brings the audio of an Elektron device into the MPC over **Overbridge**. The Digitone II is tested first; the device table also has Digitakt II, Digitakt, Digitone (Keys), Syntakt, Analog Four/Rytm MKII and Analog Heat. The device runs at 48 kHz; the plugin converts to the MPC's sample rate (44.1 kHz) and continuously corrects the small clock difference between the two devices. That removes the sample-rate problem of plain USB audio.
 
@@ -22,7 +22,14 @@ New pages **TRK, SYN 1-2, SYN 3-4, FILTER, AMP, FX, MOD** hold the Digitone II's
 
 The SYN pages are machine dependent: the CCs are the same for every machine, only their meaning changes. Pick the track's machine with **MACHINE** (FM Tone, FM Drum, Wavetone, Swarmer) and the pages show the right names. A CC on the MPC track with one of these numbers also moves the matching knob. Values go out as they are (0–127, or the device's own range for switches and lists such as LFO wave 0–6).
 
-Not included: LFO 3 (NRPN only on the device), the send effects and the mixer (they listen on the device's FX channel, not on a track channel). The device does not send its knob moves back to this plugin, so the plugin's knobs do not follow the device. CC numbers from the Digitone II manual (OS 1.00A, appendix C), checked against midi.guide. **Not tested on hardware yet;** other Elektron devices have their own CC maps and are not covered.
+Not included: LFO 3 (NRPN only on the device), the send effects and the mixer (they listen on the device's FX channel, not on a track channel).
+
+### Device → plugin: mute and knobs (0.8.0)
+
+The plugin also listens to the device's USB MIDI. Settings on the Digitone II (SETTINGS > MIDI CONFIG > PORT CONFIG): OUTPUT TO = USB (or MIDI+USB), and
+
+- **MUTE DEST = INT + EXT:** muting the track on the device mutes the MPC's notes too. The plugin's MUTE follows (CC 94); while it is on, note-ons from the MPC track are held back and notes still sounding are released. The plugin's own MUTE does the same.
+- **ENCODER DEST = INT + EXT, OUTPUT CH = TRACK CH, PARAM OUTPUT = CC:** the plugin's knobs follow the device's knobs, and the moves reach the MPC like a touch, so they can be recorded as automation. CC numbers from the Digitone II manual (OS 1.00A, appendix C), checked against midi.guide. **Not tested on hardware yet;** other Elektron devices have their own CC maps and are not covered.
 
 ## MIDI to the device (0.5.0)
 

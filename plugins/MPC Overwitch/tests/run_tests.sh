@@ -12,4 +12,4 @@ g++ -O2 -std=c++17 tests/two_libs.cpp -o /tmp/ow_two -ldl -pthread && /tmp/ow_tw
 g++ -O2 -std=c++17 -pthread -I../../framework tests/midi_test.cpp -o /tmp/ow_midi -ldl && OB_MIDI_DEV=/tmp/ow_midi.out /tmp/ow_midi | tail -1
 # 0.7: Digitone II track controls (CC out on MIDI Ch only, no burst on channel change, track CC, SEND ALL).
 rm -f /tmp/ow_dn2.out
-g++ -O1 -g -std=c++17 -pthread -fsanitize=address,undefined -I../../framework -Isrc tests/dn2_cc_test.cpp -o /tmp/ow_dn2 -ldl && OB_MIDI_DEV=/tmp/ow_dn2.out /tmp/ow_dn2 | tail -1
+g++ -O1 -g -std=c++17 -pthread -fsanitize=address,undefined -I../../framework -Isrc tests/dn2_cc_test.cpp -o /tmp/ow_dn2 -ldl && rm -f /tmp/ow_dn2.in && mkfifo /tmp/ow_dn2.in && OB_MIDI_DEV=/tmp/ow_dn2.out UB_MIDI_IN=/tmp/ow_dn2.in /tmp/ow_dn2 | tail -3

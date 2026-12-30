@@ -27,6 +27,10 @@
 //   32..       the Digitone II's per-track CCs. Turning one sends its CC on MIDI Ch (nothing while MIDI Ch is
 //              Off), so MPC automation of these parameters plays the device track. A track CC with the same
 //              number moves the control. Values the device already got are not sent again.
+// 0.8: MIDI in from the device (ub_midiin.h). A CC on MIDI Ch from the device moves the matching control
+//      (reported to the MPC as an edit gesture, so it can be recorded); Mute (CC 94) from the device - the
+//      Digitone's MIDI CONFIG > PORT CONFIG > MUTE DEST set to INT + EXT - mutes the MPC track's notes too:
+//      while the Mute control is on, note-ons are not forwarded and held notes are released.
 //  118 Boost   0 / +6 / +12 / +18 dB on top of Level (Overbridge streams with a lot of headroom)
 //
 // Protocol from Overwitch (https://github.com/dagargo/overwitch): engine.c MIT (Stefan Rehm, David
@@ -39,6 +43,7 @@
 #include "ob_diag.h"
 #include "ob_midi.h"
 #include "dn2_map.h"
+#include "../../MPC USB Bridge/src/ub_midiin.h"
 
 #include <atomic>
 #include <chrono>
@@ -57,7 +62,9 @@ static_assert(dn2::kNumControls <= 128, "moved_ holds 128 bits");
 enum ParamIndex { kLevel = 0, kSource, kLine, kStatus, kDevice, kStream, kDropouts, kSystem, kGroupFirst, kMidiCh = kGroupFirst + 20, kUiOpen,
                   kMachine, kSendAll, kCcFirst, kBoost = kCcFirst + dn2::kNumControls, kNumParams };
 constexpr int kMaxLines = 64;
-const char* const kVersion = "0.6.0";
+constexpr int kMuteParam = kCcFirst + 8;   // dn_mute (CC 94)
+static_assert(dn2::kControls[8].cc == 94, "Mute is control 8");
+const char* const kVersion = "0.8.0";
 
 std::vector<std::string> sourceNames()
 {
@@ -115,6 +122,7 @@ public:
         }
         addParam(mpc::choiceParam("boost", "Boost", {"0 dB", "+6 dB", "+12 dB", "+18 dB"}, 0));
         midi_.start();
+        midiIn_.start();
 
         utsname u{};
         uname(&u);
@@ -134,6 +142,7 @@ public:
     {
         stop_.store(true);
         if (monitor_.joinable()) monitor_.join();
+        midiIn_.stop();
         midi_.stop();
         ob::freeSlot(shared_, slot_);
         ob::releaseShared(shared_);
@@ -167,6 +176,11 @@ public:
         const int ch = (int)std::lround(get(kMidiCh)) - 1;
         if (wasPlaying_ && !ctx.transport.playing) midi_.releaseHeld();
         wasPlaying_ = ctx.transport.playing;
+        // Track muted (on the device via CC 94, or with the plugin's Mute control): no new notes, and the
+        // notes still held are released once when the mute starts.
+        const bool muted = getInt(kMuteParam) != 0;
+        if (muted && !wasMuted_) midi_.releaseHeld();
+        wasMuted_ = muted;
         for (int i = 0; i < ctx.numMidiEvents; ++i)
         {
             const uint8_t* d = ctx.midi[i].data;
@@ -180,10 +194,11 @@ public:
                 set(kCcFirst + k, (float)v);
                 markMoved(k);
             }
+            if (muted && (d[0] & 0xF0) == 0x90 && d[2]) { notesMuted_.fetch_add(1, std::memory_order_relaxed); continue; }
             midi_.process(d, ctx.midi[i].size, ch);
         }
         syncControls(ch);
-        notifyMoved();   // from the audio thread: the MPC takes audioMasterAutomate reliably only here
+        notifyMoved(ctx.numFrames, ctx.sampleRate);   // audio thread: the MPC takes audioMasterAutomate reliably only here
         midiCh_.store(ch, std::memory_order_relaxed);
 
         float* l = ctx.outputs[0];
@@ -274,6 +289,20 @@ public:
     }
 
 private:
+    // Receiver thread: a CC from the device on the track's channel moves the matching control. The value
+    // counts as known, so it is not sent back.
+    void fromDevice(uint8_t status, uint8_t d1, uint8_t d2)
+    {
+        if ((status & 0xF0) != 0xB0 || (status & 15) != midiCh_.load(std::memory_order_relaxed)) return;
+        const int k = ccIndex_[d1 & 127];
+        if (k < 0) return;
+        const int v = std::min((int)d2, dn2::kControls[k].max);
+        set(kCcFirst + k, (float)v);
+        known_[k].store(v, std::memory_order_relaxed);
+        devMoved_[k >> 6].fetch_or(1ull << (k & 63), std::memory_order_relaxed);
+        devCount_.fetch_add(1, std::memory_order_relaxed);
+    }
+
     int ccValue(int i) const { return std::max(0, std::min(dn2::kControls[i].max, (int)std::lround(get(kCcFirst + i)))); }
     void markMoved(int k) { moved_[k >> 6].fetch_or(1ull << (k & 63), std::memory_order_relaxed); }
 
@@ -299,13 +328,32 @@ private:
 
     // Audio thread: tell the MPC about controls moved by track CCs (no edit gesture: they come from the
     // MPC itself), release SEND ALL.
-    void notifyMoved()
+    // Moves from the device itself (its knobs, its mute) come as edit gestures - BeginEdit, Automate,
+    // EndEdit 300 ms after the last move - like a touch or a Q-Link, so the MPC can record them.
+    void notifyMoved(int frames = 0, double sr = 48000.0)
     {
         for (int w = 0; w < 2; ++w)
         {
-            uint64_t m = moved_[w].exchange(0, std::memory_order_relaxed);
-            for (int b = 0; m && b < 64; ++b)
-                if (m & (1ull << b)) notifyHostParameterChanged(kCcFirst + w * 64 + b);
+            const uint64_t dev = devMoved_[w].exchange(0, std::memory_order_relaxed);
+            const uint64_t m = moved_[w].exchange(0, std::memory_order_relaxed) & ~dev;
+            for (int b = 0; b < 64; ++b)
+            {
+                const uint64_t bit = 1ull << b;
+                const int k = w * 64 + b;
+                if (k >= dn2::kNumControls) break;
+                if (dev & bit)
+                {
+                    if (!(editing_[w] & bit)) { beginHostEdit(kCcFirst + k); editing_[w] |= bit; }
+                    notifyHostParameterChanged(kCcFirst + k);
+                    idle_[k] = 0;
+                }
+                else if (m & bit) notifyHostParameterChanged(kCcFirst + k);
+                else if ((editing_[w] & bit) && (idle_[k] += frames) > (int)(sr * 0.3))
+                {
+                    endHostEdit(kCcFirst + k);
+                    editing_[w] &= ~bit;
+                }
+            }
         }
         if (sendAllDone_.exchange(false, std::memory_order_relaxed)) { set(kSendAll, 0.0f); notifyHostParameterChanged(kSendAll); }
     }
@@ -401,6 +449,7 @@ private:
         const std::string notesText = diag::clip(diag::fmt("in: %u stopped, %u playing", notesStopped_.load(), notesPlaying_.load()));
         lines.push_back("midi " + midi_.status(midiCh_.load(std::memory_order_relaxed)));
         lines.push_back("notes " + notesText);
+        lines.push_back("midi in " + midiIn_.status() + diag::fmt(", %u from device, %u notes held back by mute", devCount_.load(), notesMuted_.load()));
         // Also redraw once when the first rate measurement arrives (the STREAM row showed 0.00 kHz until reopened).
         const bool rateKnown = engine_ && slot_ >= 0 && engine_->measuredRate() > 1000.0;
         const std::string group = "Group: " + groupSummary(sources);
@@ -459,7 +508,7 @@ private:
         info.name         = "MPC Overwitch";
         info.vendor       = "NOXED";   // must match plugin.json "manufacturer"
         info.uniqueId     = MPC_FOURCC(kUid[0], kUid[1], kUid[2], kUid[3]);   // must match plugin.json "uid"
-        info.version      = 703;            // 0.7.3
+        info.version      = 800;            // 0.8.0
         info.isInstrument = true;
         info.numInputs    = 0;
         info.numOutputs   = 2;
@@ -478,10 +527,18 @@ private:
 
     std::thread monitor_;
     obmidi::Forwarder midi_{[] { return obmidi::findUsbMidiCard("1935"); }};   // 1935 = Elektron
+    ubmidi::Receiver midiIn_{[] { return obmidi::findUsbMidiCard("1935"); },
+                             [this](uint8_t s, uint8_t a, uint8_t b) { fromDevice(s, a, b); }};
     std::atomic<int> midiCh_{-1};
     int ccIndex_[128];                                  // CC number -> control index, -1 = none
     std::atomic<int> known_[dn2::kNumControls];         // value last sent to (or received for) the device
-    std::atomic<uint64_t> moved_[2] = {{0}, {0}};       // controls moved by MIDI, host not told yet
+    std::atomic<uint64_t> moved_[2] = {{0}, {0}};       // controls moved by track CCs, host not told yet
+    std::atomic<uint64_t> devMoved_[2] = {{0}, {0}};    // controls moved by the device itself
+    uint64_t editing_[2] = {0, 0};                      // audio thread: open edit gestures
+    int idle_[128] = {};
+    bool wasMuted_ = false;
+    std::atomic<uint32_t> notesMuted_{0};
+    std::atomic<uint32_t> devCount_{0};
     std::atomic<bool> sendAllDone_{false}, justLoaded_{false};
     bool sendAllLatch_ = false;                         // audio thread
     bool wasPlaying_ = false;

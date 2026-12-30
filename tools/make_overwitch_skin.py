@@ -27,7 +27,7 @@ def build(params):
     SKINS.mkdir(parents=True, exist_ok=True)
     im, d = pw.canvas(W, H, pw.hex_rgb(pw.BG))
     make_dn2_skin.ob_header(d, 'STREAM')
-    pw.text(d, (W - 20, 22), 'NOXED · 0.7.3 PREVIEW', 11, 'bold', pw.MUTED, 'rm', spacing=1.2)
+    pw.text(d, (W - 20, 22), 'NOXED · 0.8.0 PREVIEW', 11, 'bold', pw.MUTED, 'rm', spacing=1.2)
 
     children = []
     # Output panel: source and level.

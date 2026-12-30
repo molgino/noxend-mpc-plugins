@@ -1,5 +1,13 @@
 # Änderungen
 
+## MPC Overwitch 0.8.0 – device mute holds back the MPC's notes; knobs follow the device (31 Dec 2026)
+
+- MIDI in from the Digitone II (its USB MIDI port, directly or through the ALSA sequencer when the MPC holds it; shared ub_midiin.h of the USB Bridge).
+- **Mute:** with the device's MIDI CONFIG > PORT CONFIG > MUTE DEST set to INT + EXT, muting the track on the device sends CC 94; the plugin's MUTE follows, note-ons from the MPC track are held back while it is on, and notes still sounding are released once. The plugin's own MUTE does the same.
+- **Knobs follow the device:** a CC from the device on MIDI CH (ENCODER DEST INT + EXT, OUTPUT CH = track channel, PARAM OUTPUT = CC) moves the matching control. It is reported to the MPC as an edit gesture (BeginEdit / Automate / EndEdit after 300 ms), like on the USB Bridge, so turning the device's knobs can record MPC automation. Not sent back.
+- Report: MIDI-in status, CCs received, notes held back by mute.
+- Tests: dn2_cc_test with a FIFO as the device (knob → control without echo, held note released on mute, notes held back while muted, unmute). ASan/UBSan and ThreadSanitizer clean. Not yet checked on hardware.
+
 ## MPC USB Bridge 0.3.2 – pattern readable in MPC automation (17 Dec 2026)
 
 - The MPC's automation editor shows plugin values only as a percentage (it does not ask the plugin for its text), so PATTERN 0..63 could not be read there. PATTERN now runs 0..100 and the percentage *is* the pattern number: 1 % = 1-01, 2 % = 1-02, 17 % = 2-01 … 64 % = 4-16 (0 and 65–100 clamp). The plugin shows "2-01  (17%)". Same parameter, so old projects load, but a pattern saved with 0.3.0/0.3.1 comes back as a different number (except 1-01): set it again once.
